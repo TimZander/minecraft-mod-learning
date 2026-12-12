@@ -15,5 +15,7 @@ Minecraft mods as KubeJS scripts. The owner is a parent; the learner is his son.
   CurseForge app.
 - **Site:** plain static HTML/CSS/JS in `site/`. No build step, no framework, no CDN or other
   third-party requests. Cloudflare Pages serves `site/` from `main` (no build command).
+- **CI:** pull request previews come from TimZander/ci-recipes (its `STANDARD.md` is the rule;
+  ADR 0013); `test.yml` runs `npm test`. `node tests/browser/smoke.mjs` is the browser bench.
 - **Writing for the learner:** short sentences, one new idea at a time, and connect each idea to
   the Scratch block it resembles.
