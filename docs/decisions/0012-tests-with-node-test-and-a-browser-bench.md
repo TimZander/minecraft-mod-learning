@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0015 (CI part only)
 date: 2026-12-12
 decision-makers: the builder (Claude), within the owner's "node --test, no dependencies" rule
 ---

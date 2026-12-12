@@ -33,3 +33,20 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+
+  # The browser bench (ADR 0015): one pinned Playwright, installed without saving it, so
+  # package.json and the unit-test job stay free of dependencies.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --ignore-scripts playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node tests/browser/smoke.mjs

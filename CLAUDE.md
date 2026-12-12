@@ -17,6 +17,6 @@ Minecraft mods as KubeJS scripts. The owner is a parent; the learner is his son.
   third-party requests. A direct-upload Cloudflare Pages project (`minecraft-mod-learning`)
   serves it; `deploy.yml` uploads `site/` from `main` after the tests pass (no build).
 - **CI:** pull request previews come from TimZander/ci-recipes (its `STANDARD.md` is the rule;
-  ADR 0013); `test.yml` runs `npm test` on pull requests. `node tests/browser/smoke.mjs` is the browser bench.
+  ADR 0013); `test.yml` runs `npm test` on pull requests. `test.yml` also runs the browser bench, `node tests/browser/smoke.mjs` (ADR 0015).
 - **Writing for the learner:** short sentences, one new idea at a time, and connect each idea to
   the Scratch block it resembles.

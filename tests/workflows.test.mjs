@@ -32,8 +32,19 @@ test('the tests run npm test on pull requests, with nothing installed', () => {
   const s = wf('test.yml');
   assert.match(s, /pull_request:/);
   assert.match(s, /run: npm test/);
-  assert.doesNotMatch(s, /npm (ci|install)/);
+  const unit = s.split(/\n  browser:\n/)[0];
+  assert.doesNotMatch(unit, /npm (ci|install)/, 'the unit-test job installs nothing');
   for (const m of s.matchAll(/uses: ([^\s]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, m[1] + ' is pinned to a SHA');
+});
+
+test('test.yml runs the browser bench with one pinned Playwright and nothing else', () => {
+  const s = wf('test.yml');
+  const parts = s.split(/\n  browser:\n/);
+  assert.equal(parts.length, 2, 'test.yml has a browser job');
+  const job = parts[1];
+  assert.match(job, /npm install --no-save playwright@\d+\.\d+\.\d+\n/);
+  assert.match(job, /npx playwright install --with-deps chromium/);
+  assert.match(job, /run: node tests\/browser\/smoke\.mjs/);
 });
 
 test('npm test runs every unit test file', () => {
