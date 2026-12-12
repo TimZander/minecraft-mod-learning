@@ -3,9 +3,9 @@
 ## 1. Spec
 
 - [x] 1.1 Proposal, deltas, design and tasks
-- [ ] 1.2 Generate `package-lock.json` with `npm install` and commit it
-- [ ] 1.3 Pin the change: `npm run spec:pin -- add-kubejs-learning-site`
-- [ ] 1.4 `bash scripts/sdd/check-specs.sh` passes
+- [x] 1.2 Generate `package-lock.json` with `npm install` and commit it
+- [x] 1.3 Pin the change: `npm run spec:pin -- add-kubejs-learning-site`
+- [x] 1.4 `bash scripts/sdd/check-specs.sh` passes
 - [x] 1.5 Owner answers the first open questions in `design.md`; each answer gets an ADR (0004–0010)
 - [ ] 1.5a Owner answers the two remaining open questions (share-link size, sharing paintings)
 - [ ] 1.6 `/sdd:spec-review add-kubejs-learning-site`, findings fixed through the spec

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "pins": {
+    "lessons": {
+      "Lessons come in a fixed order": null,
+      "The first lessons": null,
+      "Each lesson has the same parts": null,
+      "Each challenge has one hint": null,
+      "Ideas are tied to Scratch": null,
+      "Lesson code works in the game": null,
+      "Lesson code explains itself": null,
+      "Finished lessons are remembered": null,
+      "The learner's name is his own": null
+    },
+    "script-editor": {
+      "Code can be edited in the page": null,
+      "Code is coloured as it is typed": null,
+      "Edits are kept per lesson": null,
+      "Starter code can be restored": null,
+      "Syntax mistakes are shown before download": null,
+      "Download gives files in the right folders": null,
+      "Downloaded code is the code in the box": null,
+      "Download works without a server": null
+    },
+    "setup-guide": {
+      "Setup guide names the game setup": null,
+      "Setup guide walks through the CurseForge app": null,
+      "Setup guide explains the kubejs folder": null,
+      "Setup guide explains how to load changed scripts": null,
+      "Setup guide shows how to read script errors": null
+    },
+    "share-links": {
+      "A lesson's work can be shared as a link": null,
+      "Shared work stays out of server requests": null,
+      "Opening a link asks before replacing work": null,
+      "Shared code is shown, never run": null,
+      "Broken links fail safely": null
+    },
+    "static-site": {
+      "Site is static files in site/": null,
+      "No third-party requests": null,
+      "Readable on a laptop": null
+    },
+    "texture-painter": {
+      "Pixel painter draws 16x16 pictures": null,
+      "Painter has colours, an eraser and a fill": null,
+      "Painter is set up for one vanilla item or block": null,
+      "Painting goes into the download": null,
+      "Paintings are kept": null
+    }
+  }
+}
