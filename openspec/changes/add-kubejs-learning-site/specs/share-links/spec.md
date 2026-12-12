@@ -94,8 +94,8 @@ because the code runs in his game once downloaded.
 A share link SHALL leave the editor and saved work unchanged, say the link didn't work, and
 remove the shared data from the address bar when its data can't be decoded, is for another
 lesson, is over 16,000 characters, decodes to over 64,000 characters, or holds a painting that
-isn't 256 cells (each a colour or see-through) for a choice the lesson offers. Both limits are
-assumptions (`design.md`, open question 1).
+isn't 256 cells (each a colour or see-through) for a choice the lesson offers. The owner
+confirmed both limits (open question 1; ADR 0014).
 
 #### Scenario: Cut-off link
 

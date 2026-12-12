@@ -19,3 +19,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0011](0011-mob-drops-use-entityevents-drops.md) | Mob drops use EntityEvents.drops, checked against the KubeJS 2101 source | accepted |
 | [0012](0012-tests-with-node-test-and-a-browser-bench.md) | Unit tests with node --test; a Playwright browser bench outside CI | accepted |
 | [0013](0013-ci-recipes-previews-and-a-test-workflow.md) | Previews from TimZander/ci-recipes; production deployed by a workflow after the tests | accepted |
+| [0014](0014-owner-answers-open-questions.md) | The owner keeps every assumption in the change's open questions | accepted |

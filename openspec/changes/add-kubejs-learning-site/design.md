@@ -88,7 +88,7 @@
   The laptop-width rule is a bench, not a unit test: a Playwright script with the preinstalled
   Chromium opens every page at 1024 px and measures scroll width and body font size. In-game behaviour can't be tested in CI: it is the UAT.
 
-## Open questions (the change proceeds on the assumption given)
+## Open questions (all answered: the owner kept every assumption; ADR 0014)
 
 1. **Share-link size.** How long may a share link be?
    *Assumption:* the data after `#s=` is at most 16,000 characters, which fits every lesson's

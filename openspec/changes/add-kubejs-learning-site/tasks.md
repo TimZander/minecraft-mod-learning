@@ -7,7 +7,7 @@
 - [x] 1.3 Pin the change: `npm run spec:pin -- add-kubejs-learning-site`
 - [x] 1.4 `bash scripts/sdd/check-specs.sh` passes
 - [x] 1.5 Owner answers the first open questions in `design.md`; each answer gets an ADR (0004–0010)
-- [ ] 1.5a Owner answers the remaining open questions 1–5 in `design.md` (share-link size, sharing paintings, which paintings download, laptop size, which computer)
+- [x] 1.5a Owner answers the remaining open questions 1–5 in `design.md` (share-link size, sharing paintings, which paintings download, laptop size, which computer)
 - [x] 1.6 `/sdd:spec-review add-kubejs-learning-site`, findings fixed through the spec
 
 ## 2. Tests first
