@@ -1,9 +1,9 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-12
 decision-makers: the owner (asked for ci-recipes "where appropriate"); the builder (Claude) chose where
 ---
-# Pull request previews from TimZander/ci-recipes, and tests in their own workflow
+# Previews from TimZander/ci-recipes; production deployed by a workflow after the tests
 
 ## Context and Problem Statement
 
@@ -18,6 +18,12 @@ starts from the site.
 - ci-recipes' preview, branch-preview and teardown workflows, plus a repository `test.yml`
 - Cloudflare's own Git-integration previews, with no workflow
 - No previews: UAT from a local copy of the site
+
+For production:
+
+- A direct-upload Pages project, deployed by `deploy.yml` on `main` after the tests
+- A Git-connected Pages project, which Cloudflare deploys from `main` by itself
+- Staying on the Cloudflare Worker that was first made by mistake (`nameless-star-c37a`)
 
 ## Decision Outcome
 
@@ -34,21 +40,24 @@ the pull request closes, all from rules kept once in ci-recipes (its `STANDARD.m
   which no test reads; spec checks stay in the unfiltered `sdd-checks`.
 - `tests/workflows.test.mjs` guards this wiring.
 
-### Open points for the owner
+### The owner's answers (2026-12-12)
 
-- The workflows need the repository secrets `CLOUDFLARE_API_TOKEN` (scope: Pages Edit) and
-  `CLOUDFLARE_ACCOUNT_ID`. Until they exist, the preview job fails; the tests don't need them.
-- The Pages project name `minecraft-mod-learning` is a guess.
-- Production: CLAUDE.md says Cloudflare Pages serves `site/` from `main` with no build
-  command (Git integration). ci-recipes previews use wrangler direct uploads, and its
-  standard deploys production only after the tests pass. Whether this project is (or should
-  become) a direct-upload project with a production deploy workflow gated on `test.yml` is the
-  owner's call; this record stays `proposed` until then.
+- The site is a Cloudflare **Pages** project, not Git-connected (the first attempt became a
+  Worker by mistake). Project name: `minecraft-mod-learning`. ci-recipes supports Pages only,
+  which is another reason not to stay on the Worker.
+- The owner adds the repository secrets `CLOUDFLARE_API_TOKEN` (Account → Cloudflare Pages →
+  Edit) and `CLOUDFLARE_ACCOUNT_ID`. No GitHub environment is needed: ci-recipes' workflows
+  take plain repository secrets.
+- Production: `deploy.yml` runs `npm test` on each push to `main`, then uploads `site/` with
+  `wrangler pages deploy site --branch=main`, the same pinned wrangler as the previews. It is
+  serialised and never cancelled. `test.yml` no longer runs on `main`, so the tests run once
+  per merge.
 
 ### Consequences
 
 - Good, because every pull request gets a preview link for UAT, and nothing to build means
   each preview bills about a minute.
 - Good, because the tests bill about a minute and run without secrets.
-- Bad, because the previews fail until the owner adds the two secrets and confirms the
-  project.
+- Bad, because the previews and the deploy fail until the two secrets exist.
+- Bad, because ci-recipes has no production workflow, so `deploy.yml` copies its rules by
+  hand; `tests/workflows.test.mjs` guards them.

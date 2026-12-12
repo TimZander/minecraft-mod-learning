@@ -28,10 +28,9 @@ test('the preview never waits for the tests', () => {
   assert.doesNotMatch(wf('preview.yml'), /needs:/);
 });
 
-test('the tests run npm test on pull requests and main, with nothing installed', () => {
+test('the tests run npm test on pull requests, with nothing installed', () => {
   const s = wf('test.yml');
   assert.match(s, /pull_request:/);
-  assert.match(s, /branches: \[main\]/);
   assert.match(s, /run: npm test/);
   assert.doesNotMatch(s, /npm (ci|install)/);
   for (const m of s.matchAll(/uses: ([^\s]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, m[1] + ' is pinned to a SHA');
@@ -40,4 +39,25 @@ test('the tests run npm test on pull requests and main, with nothing installed',
 test('npm test runs every unit test file', () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.scripts.test, 'node --test tests/*.test.mjs');
+});
+
+test('production deploys site/ from main only after the tests pass, never cancelled', () => {
+  const s = wf('deploy.yml');
+  assert.match(s, /push:\n\s+branches: \[main\]/);
+  assert.doesNotMatch(s, /pull_request/);
+  assert.match(s, /deploy:\n\s+needs: test/);
+  assert.match(s, /run: npm test/);
+  assert.match(s, /cancel-in-progress: false/);
+  assert.match(s, /command: pages deploy site --project-name=minecraft-mod-learning --branch=main\n/);
+  assert.match(s, /wranglerVersion: '\d+\.\d+\.\d+'/);
+  for (const m of s.matchAll(/uses: ([^\s]+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, m[1] + ' is pinned to a SHA');
+});
+
+test('production and previews use the same Pages project and wrangler version', () => {
+  const project = (t) => /project-name[:=] ?([a-z0-9-]+)/.exec(t)[1];
+  const wrangler = (t) => /wrangler-?[vV]ersion: '([^']+)'/.exec(t)[1];
+  for (const f of ['preview.yml', 'branch-preview.yml']) {
+    assert.equal(project(wf(f)), project(wf('deploy.yml')), f);
+    assert.equal(wrangler(wf(f)), wrangler(wf('deploy.yml')), f);
+  }
 });

@@ -1,5 +1,5 @@
 # Unit tests: `npm test` (node --test, no dependencies). Runs beside sdd-checks on every pull
-# request, and on main. The preview (preview.yml) never waits for this (ci-recipes STANDARD.md
+# request. On main, deploy.yml runs them before deploying. The preview (preview.yml) never waits for this (ci-recipes STANDARD.md
 # rule 1). Nothing is installed: the tests use only Node's built-ins.
 name: Tests
 
@@ -13,15 +13,13 @@ on:
       - 'docs/**'
       - '*.md'
       - '.claude/**'
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   test:
