@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Minecraft for mods · Mod Lessons</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="lessons/assets/ruby.png">
+</head>
+<body data-page="setup">
+<main class="guide">
+  <nav class="crumbs"><a href="index.html">← All lessons</a></nav>
+  <h1>Set up Minecraft for mods</h1>
+
+  <section id="versions">
+    <h2>What you need</h2>
+    <p class="versions">The lessons are made for exactly this setup:</p>
+    <ul class="versions">
+      <li><strong>Minecraft Java Edition 1.21.1</strong></li>
+      <li><strong>NeoForge</strong> for 1.21.1 (its version starts with 21.1)</li>
+      <li><strong>KubeJS 2101.7</strong>: pick a KubeJS file whose version starts with <code>2101.7</code></li>
+      <li>The <strong>CurseForge app</strong>, on a Windows computer</li>
+    </ul>
+    <p>KubeJS is a mod that lets you change Minecraft by writing scripts in JavaScript. Other
+    versions may name things differently, so the lessons' code might not work on them.</p>
+  </section>
+
+  <section id="profile">
+    <h2>1. Make a profile with KubeJS</h2>
+    <ol>
+      <li>Open the CurseForge app and click <strong>Minecraft</strong>.</li>
+      <li>Click <strong>Create Custom Profile</strong>.</li>
+      <li>Name it <strong>Mod Lessons</strong>. For the game version pick <strong>1.21.1</strong>.
+        For the mod loader pick <strong>NeoForge</strong> and keep the version it suggests (it
+        starts with 21.1). Click <strong>Create</strong>.</li>
+      <li>Open your new profile and click <strong>Add More Content</strong>.</li>
+      <li>Search for <strong>KubeJS</strong> and click it (it is made by LatvianModder).</li>
+      <li>Open its <strong>Files</strong> list and install the newest file whose name has
+        <code>2101.7</code> in it and says NeoForge. CurseForge also adds <strong>Rhino</strong>,
+        which KubeJS needs. That is fine.</li>
+      <li>Click <strong>Play</strong>. When the Minecraft Launcher opens, click <strong>Play</strong>
+        there too.</li>
+      <li><strong>It worked if</strong> the game reaches the title screen, and your profile
+        folder now has a folder called <code>kubejs</code> (see the next part). Close the game.</li>
+    </ol>
+  </section>
+
+  <section id="folder">
+    <h2>2. Find the kubejs folder</h2>
+    <ol>
+      <li>In the CurseForge app, open your <strong>Mod Lessons</strong> profile.</li>
+      <li>Click the <strong>⋮</strong> (three dots) button next to Play and choose
+        <strong>Open Folder</strong>. This is your <strong>profile folder</strong>.</li>
+      <li>Open the <code>kubejs</code> folder inside it. These are the folders you will use:</li>
+    </ol>
+    <ul>
+      <li><code>server_scripts</code>: scripts that react to things in a world, like a player
+        joining, a recipe or a mob dying.</li>
+      <li><code>startup_scripts</code>: scripts that run once when the game starts, like making
+        a new item.</li>
+      <li><code>assets</code>: pictures (textures) for items and blocks.</li>
+    </ul>
+  </section>
+
+  <section id="world">
+    <h2>3. Make a test world</h2>
+    <ol>
+      <li>Start the game from CurseForge and click <strong>Singleplayer</strong>, then
+        <strong>Create New World</strong>.</li>
+      <li>Name it <strong>Test</strong>. Set <strong>Game Mode</strong> to Creative,
+        <strong>Difficulty</strong> to Easy (not Peaceful, or zombies vanish), and turn
+        <strong>Allow Cheats</strong> (called Allow Commands in some versions) on.</li>
+      <li>Click <strong>Create New World</strong>. You will use this world for every lesson.</li>
+    </ol>
+  </section>
+
+  <section id="unzip">
+    <h2>4. Put a download in place</h2>
+    <p>Each lesson's <strong>Download</strong> button gives you a zip file with a
+    <code>kubejs</code> folder inside. Here is how to put it in your profile folder:</p>
+    <ol>
+      <li>Open your profile folder (CurseForge: <strong>⋮</strong>, then
+        <strong>Open Folder</strong>).</li>
+      <li>In another File Explorer window, open your <strong>Downloads</strong> folder and
+        double-click the zip. It opens like a folder, and you can see a <code>kubejs</code>
+        folder inside.</li>
+      <li>Drag that <code>kubejs</code> folder onto your profile folder window.</li>
+      <li>If Windows asks about files that are already there, choose
+        <strong>Replace the files in the destination</strong>.</li>
+      <li><strong>It worked if</strong> your profile's <code>kubejs/server_scripts</code> (or
+        <code>startup_scripts</code>) folder now has the lesson's file, like
+        <code>lesson1_hello.js</code>. There should be no new folder named after the zip.</li>
+    </ol>
+    <p class="small">Don't use "Extract All": it makes a new folder named after the zip, and
+    KubeJS won't look there. On a Mac, double-click the zip to unpack it, then drag its
+    <code>kubejs</code> folder onto the profile folder and choose Merge.</p>
+  </section>
+
+  <section id="reload">
+    <h2>5. Loading your changes</h2>
+    <ul>
+      <li><strong><code>server_scripts</code></strong>: in your world, type <code>/reload</code>
+        and press Enter.</li>
+      <li><strong><code>assets</code></strong> (pictures): press <strong>F3+T</strong> in the
+        game, or restart Minecraft.</li>
+      <li><strong><code>startup_scripts</code></strong>: close Minecraft and start it again.
+        <code>/reload</code> is not enough.</li>
+    </ul>
+  </section>
+
+  <section id="errors">
+    <h2>6. When something goes wrong</h2>
+    <ul>
+      <li>If a <strong>server script</strong> has a mistake, the chat shows a red message:
+        <strong>KubeJS errors found</strong>. Click it, or type
+        <code>/kubejs errors server</code>. The message names the file and the line of the
+        mistake.</li>
+      <li>If a <strong>startup script</strong> has a mistake, KubeJS shows a screen listing its
+        errors instead of the title screen, with the file and line.</li>
+      <li>Everything KubeJS says is also written in your profile folder, in
+        <code>logs/kubejs/server.log</code> and <code>logs/kubejs/startup.log</code>.</li>
+      <li>Then fix the line in the lesson's code box, download again, and load it again.</li>
+    </ul>
+  </section>
+
+  <p><a href="lessons/1.html">Ready? Start lesson 1: Say hello →</a></p>
+</main>
+</body>
+</html>

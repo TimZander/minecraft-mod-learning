@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { LESSONS } from '../site/lessons/lessons.js';
 import { checkSyntax, rhinoWarnings } from '../site/js/check.js';
+import { tokenize } from '../site/js/highlight.js';
 
 const TITLES = ['Say hello', 'Your own recipe', 'Make an item', 'Magic wand', 'Item rain', 'Mob drops', 'Repaint Minecraft'];
 
@@ -63,7 +64,8 @@ test('every starter script compiles and uses nothing KubeJS may not run', () => 
     assert.deepEqual(checkSyntax(s), { ok: true }, 'lesson ' + l.n);
     assert.deepEqual(rhinoWarnings(s), [], 'lesson ' + l.n);
     // Also avoid what the Rhino check can't see: destructuring, spread, for-of.
-    assert.doesNotMatch(s, /\b(const|let|var)\s*[[{]|\.\.\.|\bfor\s*\(\s*(const|let|var)\s+\w+\s+of\b/, 'lesson ' + l.n);
+    const codeOnly = tokenize(s).filter((t) => t.type !== 'comment' && t.type !== 'string').map((t) => t.text).join('');
+    assert.doesNotMatch(codeOnly, /\b(const|let|var)\s*[[{]|\.\.\.|\bfor\s*\(\s*(const|let|var)\s+\w+\s+of\b/, 'lesson ' + l.n);
   }
 });
 

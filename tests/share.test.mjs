@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { makeShareData, readShareData, LINK_LIMIT, DATA_LIMIT } from '../site/js/share.js';
 
 const opts = (lesson) => ({ lesson, textures: ['item/diamond', 'block/dirt'] });
@@ -49,9 +50,7 @@ test('HTML in the code stays text', async () => {
 
 test('too big to share: no link is made', async () => {
   // Random text does not compress, so this passes the link limit.
-  let code = '';
-  let seed = 1;
-  for (let i = 0; i < 14000; i++) { seed = (seed * 1103515245 + 12345) % 2147483648; code += String.fromCharCode(33 + (seed % 90)); }
+  const code = crypto.randomBytes(18000).toString('base64');
   const made = await makeShareData({ lesson: 2, code });
   assert.deepEqual(made, { ok: false, reason: 'too-big' });
 });

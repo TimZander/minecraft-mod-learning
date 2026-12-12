@@ -1,0 +1,389 @@
+// Browser bench for the site: drives every page in Chromium and checks what unit tests can't
+// (rendering, the editor, Download, Share, share links, the painter, blocked storage, the
+// 1024 px layout and the network log). Not part of `npm test`: it needs Playwright and a
+// browser. Run: node tests/browser/smoke.mjs   (serves site/ itself on a free port)
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import zlib from 'node:zlib';
+import { readZip, readPng } from '../helpers.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const root = new URL('../../site/', import.meta.url).pathname;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+
+const requested = [];
+const server = http.createServer((req, res) => {
+  requested.push(req.url);
+  const url = decodeURIComponent(req.url.split('?')[0]);
+  const file = path.join(root, url.endsWith('/') ? url + 'index.html' : url);
+  if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + server.address().port + '/';
+const host = new URL(base).host;
+
+const browser = await chromium.launch();
+const results = [];
+const check = async (name, fn) => {
+  try { await fn(); results.push('ok   ' + name); } catch (e) { results.push('FAIL ' + name + ': ' + e.message.split('\n')[0]); }
+};
+
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 800 }, acceptDownloads: true, ...opts });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.offHost = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
+  page.on('request', (r) => { const u = new URL(r.url()); if (!['blob:', 'data:'].includes(u.protocol) && u.host !== host) page.offHost.push(r.url()); });
+  return { ctx, page };
+}
+const dialogs = (page, answers) => {
+  const seen = [];
+  page.on('dialog', async (d) => { seen.push(d.message()); const a = answers.length ? answers.shift() : false; if (a) await d.accept(); else await d.dismiss(); });
+  return seen;
+};
+async function download(page) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download', exact: true }).click()]);
+  const p = await dl.path();
+  return { name: dl.suggestedFilename(), files: readZip(fs.readFileSync(p)) };
+}
+
+// Home page
+await check('home: setup first, then 7 lessons, greeting, name kept', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  const links = await page.$$eval('.lesson-list a', (as) => as.map((a) => a.textContent.trim()));
+  assert.equal(links.length, 8);
+  assert.match(links[0], /Set up/);
+  assert.equal(await page.textContent('#greeting'), 'Hi there!');
+  await page.fill('#name', 'Alex');
+  await page.reload();
+  assert.equal(await page.textContent('#greeting'), 'Hi, Alex!');
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+// Each lesson renders its parts in order, with no errors, and the code looks ready.
+for (let n = 1; n <= 7; n++) {
+  await check('lesson ' + n + ': parts in order, code ready, no errors, prev/next', async () => {
+    const { ctx, page } = await newPage();
+    await page.goto(base + 'lessons/' + n + '.html');
+    const heads = await page.$$eval('main section > h2', (hs) => hs.map((h) => h.textContent));
+    assert.deepEqual(heads.map((h) => h.replace('New idea', 'New ideas').replace('ideass', 'ideas')), ['Goal', 'New ideas', 'How it works', 'The code', 'Try it in the game', 'Challenge']);
+    assert.ok((await page.$$('.idea .scratch')).length >= 1);
+    assert.match(await page.textContent('.check-status'), /looks ready/);
+    assert.equal(await page.isVisible('.hint'), false);
+    await page.getByRole('button', { name: 'Hint', exact: true }).click();
+    assert.equal(await page.isVisible('.hint'), true);
+    if (n > 1) assert.equal(await page.getAttribute('a[rel=prev]', 'href'), (n - 1) + '.html');
+    if (n < 7) assert.equal(await page.getAttribute('a[rel=next]', 'href'), (n + 1) + '.html');
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+}
+
+await check('editor: typing, Tab indents, colours, edits kept, Start over', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [true]);
+  await page.goto(base + 'lessons/3.html');
+  const ta = page.locator('textarea.code-input');
+  await ta.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('let count = 5 // how many');
+  const v = await ta.inputValue();
+  assert.ok(v.endsWith('  let count = 5 // how many'), JSON.stringify(v.slice(-40)));
+  const colours = await page.$$eval('.highlight span', (ss) => {
+    const pick = (t) => getComputedStyle(ss.find((s) => s.textContent === t)).color;
+    return [pick('let'), pick('5'), pick('// how many'), pick('count')];
+  });
+  assert.equal(new Set(colours).size, 4, colours.join(' '));
+  assert.equal(await ta.evaluate((t) => document.activeElement === t), true, 'Tab stayed in the box');
+  await page.reload();
+  assert.ok((await ta.inputValue()).includes('let count = 5'));
+  await page.getByRole('button', { name: 'Start over', exact: true }).click();
+  assert.ok(!(await ta.inputValue()).includes('let count = 5'));
+  await page.reload();
+  assert.ok(!(await ta.inputValue()).includes('let count = 5'));
+  await ctx.close();
+});
+
+await check('syntax: missing } names its line; backticks warned', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/5.html');
+  const ta = page.locator('textarea.code-input');
+  const v = await ta.inputValue();
+  // Remove the "  }" that closes the for loop opened on line 4.
+  await ta.fill(v.replace('\n  }\n', '\n'));
+  await page.waitForTimeout(300);
+  assert.match(await page.textContent('.check-status'), /line 4.*never closed/);
+  assert.equal(await page.textContent('.gutter .ln.error'), '4');
+  await ta.fill("let a = 1\nlet b = 2\nlet c = 3\nlet m = `hi`\n");
+  await page.waitForTimeout(300);
+  assert.match(await page.textContent('.check-status'), /Line 4 uses a backtick/);
+  await ctx.close();
+});
+
+await check('download: lesson 3 zip has script (as typed) and texture; lesson 1 edited message', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/3.html');
+  const { name, files } = await download(page);
+  assert.equal(name, 'lesson3-make-an-item.zip');
+  assert.deepEqual(files.map((f) => f.name), ['kubejs/startup_scripts/lesson3_ruby.js', 'kubejs/assets/kubejs/textures/item/ruby.png']);
+  assert.deepEqual(files[1].data, fs.readFileSync(path.join(root, 'lessons/assets/ruby.png')));
+  await page.goto(base + 'lessons/1.html');
+  const ta = page.locator('textarea.code-input');
+  await ta.fill((await ta.inputValue()).replace("'Hello, '", "'Welcome back, '"));
+  const z = await download(page);
+  assert.match(z.files[0].data.toString(), /Welcome back, /);
+  await ctx.close();
+});
+
+await check('download with a mistake: warns, Cancel stops, OK downloads', async () => {
+  const { ctx, page } = await newPage();
+  const seen = dialogs(page, [false, true]);
+  await page.goto(base + 'lessons/1.html');
+  const ta = page.locator('textarea.code-input');
+  await ta.fill((await ta.inputValue()).replace('})', ')'));
+  let got = false;
+  page.once('download', () => { got = true; });
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  await page.waitForTimeout(300);
+  assert.equal(got, false);
+  assert.match(seen[0], /Download anyway/);
+  await download(page);
+  await ctx.close();
+});
+
+await check('download works offline once the page is loaded', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/2.html');
+  await ctx.setOffline(true);
+  const { files } = await download(page);
+  assert.equal(files[0].name, 'kubejs/server_scripts/lesson2_recipe.js');
+  await ctx.close();
+});
+
+let shareLink = null;
+await check('share: copies a link; opening it asks, loads, and drops #s=', async () => {
+  const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + 'lessons/4.html');
+  const ta = page.locator('textarea.code-input');
+  await ta.fill("// friend's wand\nItemEvents.rightClicked('minecraft:blaze_rod', event => {\n  // hi\n  event.player.tell('<img src=x onerror=alert(1)>')\n})\n");
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.waitForSelector('.share-out .note');
+  assert.match(await page.textContent('.share-out'), /copied/i);
+  shareLink = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(shareLink, /\/lessons\/4\.html#s=[A-Za-z0-9_-]+$/);
+  await ctx.close();
+
+  const r = await newPage();
+  const seen = dialogs(r.page, [true]);
+  await r.page.goto(base + 'lessons/4.html');
+  await r.page.locator('textarea.code-input').fill('// my own version\n');
+  const before = requested.length;
+  await r.page.goto(shareLink);
+  await r.page.waitForSelector('.banners .note.good');
+  assert.match(seen[0], /Load the shared version/);
+  assert.match(await r.page.textContent('.banners'), /people you trust/);
+  assert.match(await r.page.locator('textarea.code-input').inputValue(), /onerror=alert\(1\)/);
+  assert.equal(await r.page.$$eval('img', (i) => i.length), 0, 'no <img> from the shared code');
+  assert.equal(new URL(r.page.url()).hash, '');
+  assert.ok(requested.slice(before).every((u) => !u.includes('s=')), 'the server never saw the shared data');
+  await r.page.reload();
+  assert.equal(seen.length, 1, 'reload does not ask again');
+  assert.match(await r.page.locator('textarea.code-input').inputValue(), /blaze_rod/, 'loaded code is saved');
+  assert.deepEqual(r.page.errors, []);
+  await r.ctx.close();
+});
+
+await check('share link declined: own edits stay', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [false]);
+  await page.goto(base + 'lessons/4.html');
+  await page.locator('textarea.code-input').fill('// my own version\n');
+  await page.goto(shareLink);
+  await page.waitForSelector('text=your own version stays');
+  assert.equal(await page.locator('textarea.code-input').inputValue(), '// my own version\n');
+  await page.reload();
+  assert.equal(await page.locator('textarea.code-input').inputValue(), '// my own version\n');
+  await ctx.close();
+});
+
+await check('share: clipboard refused shows the link to copy by hand', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/2.html');
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.waitForSelector('.share-link');
+  assert.match(await page.inputValue('.share-link'), /#s=/);
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'share-link');
+  await ctx.close();
+});
+
+// Attack links: each must be refused or shown harmlessly, with no dialog and the editor unchanged.
+const enc = (o) => Buffer.from(zlib.deflateRawSync(JSON.stringify(o))).toString('base64url');
+const attacks = {
+  'cut-off link': () => shareLink.slice(0, shareLink.length - 40),
+  'broken base64': () => base + 'lessons/4.html#s=%%%not-base64!!',
+  'wrong lesson': () => shareLink.replace('/4.html', '/2.html'),
+  'huge payload (zip bomb)': () => base + 'lessons/4.html#s=' + enc({ v: 1, lesson: 4, code: 'a'.repeat(3000000) }),
+  'over-long link': () => base + 'lessons/4.html#s=' + 'A'.repeat(16001),
+  'script in the hash': () => base + 'lessons/4.html#s=<script>alert(1)</script>',
+  'bad painting colour': () => base + 'lessons/7.html#s=' + enc({ v: 1, lesson: 7, code: 'x', texture: 'item/diamond', painting: new Array(256).fill('#fff"/><img src=x onerror=alert(1)>') }),
+  'path in texture': () => base + 'lessons/7.html#s=' + enc({ v: 1, lesson: 7, code: 'x', texture: '../../../../evil', painting: new Array(256).fill('#ff0000') }),
+};
+for (const [name, make] of Object.entries(attacks)) {
+  await check('attack link refused: ' + name, async () => {
+    const { ctx, page } = await newPage();
+    const seen = dialogs(page, [true]);
+    const url = make();
+    const lessonPath = url.includes('/7.html') ? 'lessons/7.html' : url.includes('/2.html') ? 'lessons/2.html' : 'lessons/4.html';
+    await page.goto(base + lessonPath);
+    const before = await page.locator('textarea.code-input').inputValue();
+    await page.goto(url);
+    await page.waitForSelector("text=This share link didn't work", { timeout: 5000 });
+    assert.deepEqual(seen, [], 'no question asked');
+    assert.equal(await page.locator('textarea.code-input').inputValue(), before);
+    assert.equal(new URL(page.url()).hash, '');
+    assert.equal(await page.$$eval('img', (i) => i.length), 0);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+}
+
+await check('painter: paint, switch, come back, clear (with confirm), download holds kept paintings', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [false, true]);
+  await page.goto(base + 'lessons/7.html');
+  assert.equal(await page.textContent('.painter-title'), 'Diamond');
+  await page.locator('canvas.painter-grid').scrollIntoViewIfNeeded();
+  const box = await page.locator('canvas.painter-grid').boundingBox();
+  const cell = box.width / 16;
+  const at = (x, y) => [box.x + (x + 0.5) * cell, box.y + (y + 0.5) * cell];
+  // Pick red and drag across three cells.
+  await page.click('.swatch[aria-label="Colour #d01c32"]');
+  await page.mouse.move(...at(2, 2));
+  await page.mouse.down();
+  await page.mouse.move(...at(3, 2));
+  await page.mouse.move(...at(4, 2));
+  await page.mouse.up();
+  const px = await page.evaluate(() => JSON.parse(localStorage.getItem('mml:paint:item/diamond')));
+  assert.deepEqual([px[34], px[35], px[36], px[37]], ['#d01c32', '#d01c32', '#d01c32', null]);
+  // Dirt: paint one cell; apple: paint then erase (not kept).
+  await page.selectOption('.painter-pick select', 'block/dirt');
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:block/dirt')), null);
+  await page.mouse.click(...at(0, 0));
+  await page.selectOption('.painter-pick select', 'item/apple');
+  await page.mouse.click(...at(5, 5));
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await page.mouse.click(...at(5, 5));
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:item/apple')), null);
+  await page.selectOption('.painter-pick select', 'item/diamond');
+  await page.reload();
+  assert.equal(await page.textContent('.painter-title'), 'Diamond', 'opens on the last choice');
+  const { files } = await download(page);
+  assert.deepEqual(files.map((f) => f.name).sort(), [
+    'kubejs/assets/minecraft/textures/block/dirt.png',
+    'kubejs/assets/minecraft/textures/item/diamond.png',
+    'kubejs/server_scripts/lesson7_repaint.js',
+  ]);
+  const png = readPng(files.find((f) => f.name.endsWith('diamond.png')).data);
+  assert.equal(png.width, 16);
+  assert.deepEqual(png.pixels[34], [208, 28, 50, 255]);
+  // Clear: first Cancel keeps it, then OK clears it.
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  assert.notEqual(await page.evaluate(() => localStorage.getItem('mml:paint:item/diamond')), null);
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:item/diamond')), null);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+await check('painter share: link carries the choice and painting', async () => {
+  const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + 'lessons/7.html');
+  await page.selectOption('.painter-pick select', 'block/sand');
+  await page.locator('canvas.painter-grid').scrollIntoViewIfNeeded();
+  const box = await page.locator('canvas.painter-grid').boundingBox();
+  await page.mouse.click(box.x + 5, box.y + 5);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.waitForSelector('.share-out .note');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await ctx.close();
+  const r = await newPage();
+  dialogs(r.page, [true]);
+  await r.page.goto(link);
+  await r.page.waitForSelector('.banners .note.good');
+  assert.equal(await r.page.textContent('.painter-title'), 'Sand');
+  const p = await r.page.evaluate(() => JSON.parse(localStorage.getItem('mml:paint:block/sand')));
+  assert.equal(p[0], '#d01c32');
+  await r.ctx.close();
+});
+
+await check('storage blocked: lessons still work, note says nothing is kept', async () => {
+  const { ctx, page } = await newPage();
+  await ctx.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+  });
+  await page.goto(base + 'lessons/1.html');
+  assert.match(await page.textContent('.banners'), /isn't letting the site save/);
+  await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+  await download(page);
+  await page.goto(base + 'index.html');
+  assert.match(await page.textContent('main'), /isn't letting the site save/);
+  await page.goto(base + 'lessons/7.html');
+  await page.locator('canvas.painter-grid').scrollIntoViewIfNeeded();
+  const box = await page.locator('canvas.painter-grid').boundingBox();
+  await page.mouse.click(box.x + 5, box.y + 5);
+  const { files } = await download(page);
+  assert.equal(files.length, 2, 'painting kept in memory for this visit');
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+await check('done marks show on the home page', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+  await page.goto(base + 'index.html');
+  assert.match(await page.textContent('[data-lesson-item="1"]'), /done/);
+  assert.doesNotMatch(await page.textContent('[data-lesson-item="2"]'), /done/);
+  await ctx.close();
+});
+
+// Bench: 1024 px wide, no sideways scroll, body text at least 16 px. And no other hosts.
+const bench = [];
+await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host only', async () => {
+  const pages = ['index.html', 'setup.html', ...[1, 2, 3, 4, 5, 6, 7].map((n) => 'lessons/' + n + '.html')];
+  const { ctx, page } = await newPage();
+  for (const p of pages) {
+    await page.goto(base + p);
+    await page.waitForLoadState('networkidle');
+    const m = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      width: document.documentElement.clientWidth,
+      font: Math.min(...[...document.querySelectorAll('main p, main li')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
+    }));
+    bench.push(p + ': scrollWidth ' + m.scroll + ' / ' + m.width + ' px, smallest body text ' + m.font + ' px');
+    assert.ok(m.scroll <= m.width, p + ' scrolls sideways');
+    assert.ok(m.font >= 16, p + ' text ' + m.font);
+  }
+  assert.deepEqual(page.offHost, []);
+  await ctx.close();
+});
+
+await browser.close();
+server.close();
+console.log(results.join('\n'));
+console.log('\nBench:\n' + bench.join('\n'));
+const failed = results.filter((r) => r.startsWith('FAIL')).length;
+console.log('\n' + (results.length - failed) + ' passed, ' + failed + ' failed');
+process.exit(failed ? 1 : 0);
