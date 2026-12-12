@@ -9,6 +9,7 @@
     "spec:validate": "node scripts/sdd/bash.mjs scripts/sdd/openspec.sh validate --all --strict",
     "spec:check": "node scripts/sdd/bash.mjs scripts/sdd/check-specs.sh",
     "spec:pin": "node scripts/sdd/sdd-specs.mjs pin",
-    "prepare": "node scripts/sdd/setup-agent-skills.mjs"
+    "prepare": "node scripts/sdd/setup-agent-skills.mjs",
+    "test": "node --test tests/*.test.mjs"
   }
 }
