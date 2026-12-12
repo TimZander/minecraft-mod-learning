@@ -105,3 +105,16 @@ test('bad paintings and unknown textures are refused', async () => {
     assert.equal((await readShareData(enc(o), opts(7))).ok, false, name);
   }
 });
+
+test('lessons without a painter accept no texture or painting', async () => {
+  const { LESSONS } = await import('../site/lessons/lessons.js');
+  const { shareTextures, TEXTURE_CHOICES } = await import('../site/js/painter-core.js');
+  for (const l of LESSONS) {
+    assert.deepEqual(shareTextures(l), l.painter ? TEXTURE_CHOICES.map((c) => c.texture) : [], 'lesson ' + l.n);
+  }
+  const painting = new Array(256).fill(null);
+  painting[0] = '#ffffff';
+  const made = await makeShareData({ lesson: 4, code: 'x', texture: 'item/diamond', painting });
+  const r = await readShareData(made.data, { lesson: 4, textures: shareTextures(LESSONS[3]) });
+  assert.equal(r.ok, false);
+});

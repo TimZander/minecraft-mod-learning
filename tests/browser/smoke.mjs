@@ -359,6 +359,84 @@ await check('done marks show on the home page', async () => {
   await ctx.close();
 });
 
+await check('painter: 16+ colours, colour picker, Fill all, eraser shows the checkerboard; reopens on last choice', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/7.html');
+  assert.ok((await page.$$('.swatch')).length >= 16);
+  await page.selectOption('.painter-pick select', 'block/stone');
+  await page.locator('input[type=color]').fill('#123456');
+  await page.getByRole('button', { name: 'Fill all', exact: true }).click();
+  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('mml:paint:block/stone')));
+  assert.ok(p.every((c) => c === '#123456'), 'fill uses the picked colour');
+  await page.getByRole('button', { name: 'Eraser', exact: true }).click();
+  await page.locator('canvas.painter-grid').scrollIntoViewIfNeeded();
+  const box = await page.locator('canvas.painter-grid').boundingBox();
+  await page.mouse.click(box.x + box.width / 32, box.y + box.height / 32);
+  const px = await page.evaluate(() => {
+    const c = document.querySelector('canvas.painter-grid').getContext('2d');
+    const a = c.getImageData(2, 2, 1, 1).data;
+    const b = c.getImageData(12, 2, 1, 1).data;
+    const d = c.getImageData(22 + 2, 2, 1, 1).data;
+    return [Array.from(a), Array.from(b), Array.from(d)];
+  });
+  assert.deepEqual(px[0].slice(0, 3), [255, 255, 255], 'checkerboard light square');
+  assert.deepEqual(px[1].slice(0, 3), [216, 216, 216], 'checkerboard dark square');
+  assert.deepEqual(px[2].slice(0, 3), [0x12, 0x34, 0x56], 'the next cell keeps its colour');
+  await page.reload();
+  assert.equal(await page.textContent('.painter-title'), 'Stone', 'reopens on the last choice');
+  await ctx.close();
+});
+
+await check('editor: Escape then Tab leaves the box, with no indent', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  const ta = page.locator('textarea.code-input');
+  const before = await ta.inputValue();
+  await ta.click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  assert.equal(await ta.inputValue(), before);
+  assert.equal(await ta.evaluate((t) => document.activeElement === t), false);
+  await ctx.close();
+});
+
+await check('done mark can be undone', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/2.html');
+  await page.getByRole('button', { name: 'Mark as done', exact: true }).click();
+  await page.locator('.done-btn').click();
+  await page.goto(base + 'index.html');
+  assert.doesNotMatch(await page.textContent('[data-lesson-item="2"]'), /done/);
+  await ctx.close();
+});
+
+await check('share: a too-big mod copies no link and says so', async () => {
+  const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + 'lessons/2.html');
+  await page.evaluate(() => navigator.clipboard.writeText('unchanged'));
+  await page.locator('textarea.code-input').fill(await page.evaluate(() => {
+    const a = new Uint8Array(18000); crypto.getRandomValues(a); return btoa(String.fromCharCode.apply(null, a));
+  }));
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.waitForSelector('.share-out .note');
+  assert.match(await page.textContent('.share-out'), /too big to share/);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'unchanged');
+  await ctx.close();
+});
+
+await check('attack link refused: a painting on a lesson without a painter', async () => {
+  const { ctx, page } = await newPage();
+  const seen = dialogs(page, [true]);
+  const painting = new Array(256).fill('#ff0000');
+  await page.goto(base + 'lessons/4.html');
+  const before = await page.locator('textarea.code-input').inputValue();
+  await page.goto(base + 'lessons/4.html#s=' + enc({ v: 1, lesson: 4, code: 'x', texture: 'item/diamond', painting }));
+  await page.waitForSelector("text=This share link didn't work", { timeout: 5000 });
+  assert.deepEqual(seen, []);
+  assert.equal(await page.locator('textarea.code-input').inputValue(), before);
+  await ctx.close();
+});
+
 // Bench: 1024 px wide, no sideways scroll, body text at least 16 px. And no other hosts.
 const bench = [];
 await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host only', async () => {
