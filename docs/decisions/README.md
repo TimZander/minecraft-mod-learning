@@ -9,3 +9,10 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0001](0001-teach-with-kubejs-scripts.md) | Teach programming with KubeJS scripts | accepted |
 | [0002](0002-minecraft-1-21-1-neoforge-curseforge.md) | Target Minecraft 1.21.1 with NeoForge, installed through CurseForge | accepted |
 | [0003](0003-static-site-on-cloudflare-pages.md) | A plain static site on Cloudflare Pages | accepted |
+| [0004](0004-seven-lessons.md) | Start with seven lessons, adding mob drops and repainting | accepted |
+| [0005](0005-progress-in-one-browser.md) | Keep progress in one browser, with no account | accepted |
+| [0006](0006-colour-highlighting-v1.md) | Colour the code in the editor from version 1 | accepted |
+| [0007](0007-one-hint-per-challenge.md) | Give each challenge one hint and no answer | accepted |
+| [0008](0008-pixel-painter-for-vanilla-textures.md) | Paint new looks for vanilla items and blocks in the page | accepted |
+| [0009](0009-learner-types-own-name.md) | The learner types his own name, kept in his browser | accepted |
+| [0010](0010-share-as-base64-link.md) | Share mods as a base64url link | accepted |

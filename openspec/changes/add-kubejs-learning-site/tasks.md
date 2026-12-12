@@ -6,7 +6,8 @@
 - [ ] 1.2 Generate `package-lock.json` with `npm install` and commit it
 - [ ] 1.3 Pin the change: `npm run spec:pin -- add-kubejs-learning-site`
 - [ ] 1.4 `bash scripts/sdd/check-specs.sh` passes
-- [ ] 1.5 Owner answers the open questions in `design.md`; each answer gets an ADR
+- [x] 1.5 Owner answers the first open questions in `design.md`; each answer gets an ADR (0004–0010)
+- [ ] 1.5a Owner answers the two remaining open questions (share-link size, sharing paintings)
 - [ ] 1.6 `/sdd:spec-review add-kubejs-learning-site`, findings fixed through the spec
 
 ## 2. Tests first
@@ -15,18 +16,24 @@
 - [ ] 2.2 Syntax checker: reports the error line, never runs the code
 - [ ] 2.3 Lesson data: five lessons in order, every part present, every path under `kubejs/`
 - [ ] 2.4 No file in `site/` references another host
-- [ ] 2.5 See 2.1–2.4 fail before the code exists
+- [ ] 2.5 Share links: round trip, broken and oversize links refused, HTML stays text
+- [ ] 2.6 Tokenizer colours comments, strings, numbers and keywords
+- [ ] 2.7 Painter output is a 16x16 PNG at the vanilla texture's path
+- [ ] 2.8 See 2.1–2.7 fail before the code exists
 
 ## 3. Site
 
 - [ ] 3.1 `site/style.css`, `site/app.js` (storage, done marks, prev/next)
-- [ ] 3.2 `site/zip.js` and the editor (gutter, Tab, syntax check, Start over, Download)
-- [ ] 3.3 `site/index.html` and `site/setup.html`
-- [ ] 3.4 Lessons 1–5: pages, starter code, Scratch comparisons, challenges, texture
+- [ ] 3.2 `site/zip.js` and the editor (colours, gutter, Tab, syntax check, Start over, Download)
+- [ ] 3.3 `site/index.html` (with the name box) and `site/setup.html`
+- [ ] 3.4 Lessons 1–7: pages, starter code, Scratch comparisons, challenges with one hint, texture
+- [ ] 3.4a Pixel painter for lesson 7
+- [ ] 3.4b Share and open share links
 - [ ] 3.5 `npm test` runs the tests in CI
 
 ## 4. Review and UAT
 
 - [ ] 4.1 `/sdd:conformance-review add-kubejs-learning-site`
+- [ ] 4.1a `/security-review` and an attack test on share links (they carry untrusted code)
 - [ ] 4.2 UAT: each lesson's download works in Minecraft 1.21.1 + NeoForge + KubeJS
 - [ ] 4.3 UAT: the learner can follow the setup guide and lesson 1 alone

@@ -5,17 +5,27 @@
 - KubeJS scripts rather than datapacks or Java mods (ADR 0001).
 - Minecraft Java 1.21.1 + NeoForge + KubeJS through the CurseForge app (ADR 0002).
 - A plain static site with no build step, served from `site/` by Cloudflare Pages (ADR 0003).
+- Seven lessons: the first five plus "Mob drops" and "Repaint Minecraft" (ADR 0004).
+- Progress, edits, paintings and the name stay in one browser, with no account (ADR 0005).
+- The editor colours code in version 1 (ADR 0006).
+- Each challenge has one hint button and never a full answer (ADR 0007).
+- A pixel painter in the page, for giving vanilla items and blocks a new look (ADR 0008).
+- The learner types his own name, kept only in his browser (ADR 0009).
+- Work is shared as a base64url link, with the data after `#` (ADR 0010).
 
 ## Approach
 
 - **Pages.** `site/index.html` (home: setup guide link + lesson list), `site/setup.html`, and
-  one page per lesson, `site/lessons/1.html` … `5.html`. Shared `site/style.css` and
+  one page per lesson, `site/lessons/1.html` … `7.html`. Shared `site/style.css` and
   `site/app.js`.
 - **Lesson content as data.** Each lesson's files (path in the zip, starter text, binary
   texture) live in `site/lessons/lessons.js`, so adding a lesson means adding one entry and one
   page.
-- **Editor.** A `<textarea>` with a line-number gutter and a Tab handler. No editor library:
-  CodeMirror or Monaco would need a CDN or vendored copies, and a kid's first scripts are short.
+- **Editor.** A `<textarea>` with transparent text laid exactly over a `<pre>` that shows the
+  same text coloured, plus a line-number gutter and a Tab handler. The colouring is a small
+  hand-written tokenizer (comments, strings, numbers, keywords), escaped as text, never HTML.
+  No editor library: CodeMirror 6 needs bundling, which breaks the no-build rule, and a vendored
+  CodeMirror 5 is far more code than these short scripts need.
 - **Syntax check.** `new Function(code)` compiles the text without calling it, so a syntax
   error is reported and nothing runs. The browser's line number is offset by the wrapper and
   corrected. KubeJS runs scripts on Rhino, which accepts less modern JavaScript than a browser;
@@ -23,29 +33,37 @@
   Rhino in KubeJS 7 accepts.
 - **Zip.** A small store-only (uncompressed) zip writer with CRC-32 in `site/zip.js`: about 80
   lines, no dependency. The files are a few KB, so compression doesn't matter.
-- **Textures.** 16×16 PNGs committed under `site/lessons/assets/`, fetched from the site's own
-  origin and added to the zip.
+- **Textures.** Lesson 3's 16×16 PNG is committed under `site/lessons/assets/`, fetched from
+  the site's own origin and added to the zip.
+- **Pixel painter.** A 16×16 `<canvas>` grid drawn large; pointer events paint cells. The
+  painting is stored as 256 RGBA values and turned into a PNG with `canvas.toBlob` for the zip.
+  Lesson 7 offers a short list of vanilla items and blocks with their texture paths (for
+  example `item/diamond`, `block/dirt`); the builder checks each path against Minecraft
+  1.21.1's own textures. The new look shows after a game restart (or F3+T). Lesson 7's code
+  part is a short server script that gives the player one of each repainted item when he joins,
+  so the lesson still teaches an idea (a list) and he can see his work straight away.
+- **Share links.** `JSON.stringify({ lesson, code, painting })`, compressed with the browser's
+  built-in `CompressionStream('deflate-raw')`, then base64url, put after `#s=` in a link to the
+  lesson page. Opening reverses it. The fragment never reaches the server. Decoding is capped
+  (see open question 1).
+- **Mob drops.** KubeJS's 1.21 loot API is poorly documented. The lesson uses whichever of
+  KubeJS's loot-table event or `EntityEvents.death` plus spawning an item the builder can
+  confirm in the 2101.7.x source; the spec states only what the learner sees.
 - **Storage.** `localStorage`, every access wrapped in `try/catch`, keys
-  `mml:done:<n>` and `mml:code:<n>`.
+  `mml:done:<n>`, `mml:code:<n>`, `mml:paint:<texture>` and `mml:name`.
 - **Tests.** Node's built-in test runner (`node --test`), no dependencies: the zip writer
   (output unzips with the right paths and bytes), the syntax checker (error and line), lesson
-  data (every lesson has every part, paths under `kubejs/`), and a static check that no file in
-  `site/` references another host. In-game behaviour can't be tested in CI: it is the UAT.
+  data (every lesson has every part, paths under `kubejs/`), share-link encode/decode (round
+  trip, broken and oversize links refused, HTML kept as text), the tokenizer, PNG output of the
+  painter, and a static check that no file in `site/` references another host. In-game behaviour can't be tested in CI: it is the UAT.
 
 ## Open questions (the change proceeds on the assumption given)
 
-1. **Lesson list.** Are the five lessons ("Say hello", "Your own recipe", "Make an item",
-   "Magic wand", "Item rain") the right first set, at the right difficulty?
-   *Assumption:* yes.
-2. **Progress only in one browser.** Is it fine that done marks and edited code stay in one
-   browser on one computer, with no account?
-   *Assumption:* yes; he uses one computer.
-3. **Plain editor.** Is a plain text box without colour highlighting good enough for v1?
-   *Assumption:* yes; highlighting can be a later change.
-4. **Challenge answers.** Should a lesson's challenge have a "show me a hint" button?
-   *Assumption:* no hints in v1; the owner helps.
-5. **Learner's name.** Should the site greet the learner by name?
-   *Assumption:* no name anywhere: the repository is public.
+1. **Share-link size.** How long may a share link be?
+   *Assumption:* the data after `#s=` is at most 16,000 characters, which fits every lesson's
+   code with room to spare and works in chat apps and email.
+2. **Sharing a painting.** Should lesson 7's share link carry the painting too?
+   *Assumption:* yes; 256 pixels compress to well under the limit.
 
 ## Risks
 

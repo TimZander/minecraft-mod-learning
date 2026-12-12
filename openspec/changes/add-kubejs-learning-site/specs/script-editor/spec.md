@@ -15,6 +15,17 @@ where the Tab key indents instead of leaving the box.
 - **WHEN** the learner clicks in the code box, types, and presses Tab
 - **THEN** his text appears in the box and Tab inserts an indent
 
+### Requirement: Code is coloured as it is typed
+
+The code box SHALL colour JavaScript as the learner types: comments, strings, numbers and
+keywords each in their own colour, updated with every keystroke.
+
+#### Scenario: Colours
+
+- **WHEN** the learner types `let count = 5 // how many` in the code box
+- **THEN** `let`, `5` and `// how many` each appear in a different colour from each other and
+  from `count`
+
 ### Requirement: Edits are kept per lesson
 
 The site SHALL keep the learner's edited code for each lesson in the same browser, so it is

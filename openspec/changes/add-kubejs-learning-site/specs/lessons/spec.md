@@ -22,15 +22,16 @@ lesson page SHALL link to the previous and next lesson where there is one.
 
 ### Requirement: The first lessons
 
-The first version SHALL have these five lessons, in this order: 1 "Say hello" (an event and a
-message), 2 "Your own recipe" (a crafting recipe), 3 "Make an item" (registering an item with
-a texture), 4 "Magic wand" (doing something when an item is used), 5 "Item rain" (a loop).
+The first version SHALL have these seven lessons, in this order: 1 "Say hello" (an event and a
+message), 2 "Your own recipe" (a crafting recipe), 3 "Make an item" (an item with a texture),
+4 "Magic wand" (doing something when an item is used), 5 "Item rain" (a loop), 6 "Mob drops"
+(a mob drops something extra), 7 "Repaint Minecraft" (a new look for a vanilla item or block).
 
 #### Scenario: Lesson titles
 
 - **WHEN** the learner opens the home page
-- **THEN** the five lessons appear with these titles in this order: "Say hello", "Your own
-  recipe", "Make an item", "Magic wand", "Item rain"
+- **THEN** the seven lessons appear with these titles in this order: "Say hello", "Your own
+  recipe", "Make an item", "Magic wand", "Item rain", "Mob drops", "Repaint Minecraft"
 
 ### Requirement: Each lesson has the same parts
 
@@ -43,6 +44,16 @@ game, and one optional challenge that changes the code without step-by-step help
 - **WHEN** the learner opens any lesson
 - **THEN** he sees a goal, at most two named ideas, an explanation, the code, the in-game steps
   and a challenge, in that order
+
+### Requirement: Each challenge has one hint
+
+Each lesson's challenge SHALL have a "Hint" button that shows one hint, hidden until pressed.
+The site SHALL NOT show a full answer to a challenge.
+
+#### Scenario: Asking for the hint
+
+- **WHEN** the learner presses "Hint" under a lesson's challenge
+- **THEN** one hint appears below the challenge, and no answer code is shown
 
 ### Requirement: Ideas are tied to Scratch
 
@@ -89,3 +100,19 @@ the home page in the same browser, without an account.
 
 - **WHEN** the browser blocks local storage
 - **THEN** the lessons still open and work, and only the done marks are not kept
+
+### Requirement: The learner's name is his own
+
+The home page SHALL let the learner type his name, SHALL greet him by it, and SHALL keep it
+only in his browser. No name SHALL appear in the site's files.
+
+#### Scenario: Typing a name
+
+- **WHEN** the learner types the name "Alex" on the home page and opens it again later in the
+  same browser
+- **THEN** the home page greets "Alex"
+
+#### Scenario: No name typed
+
+- **WHEN** no name has been typed
+- **THEN** the home page shows a greeting without a name and a box to type one
