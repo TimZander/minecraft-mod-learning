@@ -88,13 +88,18 @@ explained SHALL have a comment, in plain words, saying what it does.
 
 ### Requirement: Finished lessons are remembered
 
-The site SHALL let the learner mark a lesson as done, and SHALL show done lessons as done on
-the home page in the same browser, without an account.
+The site SHALL let the learner mark a lesson as done, and undo that mark, and SHALL show done
+lessons as done on the home page in the same browser, without an account.
 
 #### Scenario: Marking done
 
 - **WHEN** the learner marks lesson 1 as done and later opens the home page in the same browser
 - **THEN** lesson 1 shows as done
+
+#### Scenario: Undoing a done mark
+
+- **WHEN** the learner marks lesson 1 as done, presses the button again, and opens the home page
+- **THEN** lesson 1 does not show as done
 
 #### Scenario: Storage unavailable
 
@@ -104,8 +109,8 @@ the home page in the same browser, without an account.
 
 ### Requirement: The learner's name is his own
 
-The home page SHALL let the learner type his name, SHALL greet him by it, and SHALL keep it
-only in his browser. No name SHALL appear in the site's files.
+The home page SHALL let the learner type his name, of up to 40 characters, SHALL greet him by
+it, and SHALL keep it only in his browser. No name SHALL appear in the site's files.
 
 #### Scenario: Typing a name
 

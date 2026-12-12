@@ -8,12 +8,18 @@ exactly as the Minecraft profile folder expects them.
 ### Requirement: Code can be edited in the page
 
 Each lesson SHALL show its code in an editable box with a fixed-width font and line numbers,
-where the Tab key indents instead of leaving the box.
+where the Tab key indents instead of leaving the box. Pressing Escape first SHALL let the next
+Tab leave the box, for keyboard users.
 
 #### Scenario: Editing
 
 - **WHEN** the learner clicks in the code box, types, and presses Tab
 - **THEN** his text appears in the box and Tab inserts an indent
+
+#### Scenario: Leaving with the keyboard
+
+- **WHEN** the learner presses Escape and then Tab in the code box
+- **THEN** the focus moves to the next control and no indent is added
 
 ### Requirement: Code is coloured as it is typed
 

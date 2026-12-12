@@ -29,7 +29,8 @@ no CDN, fonts, analytics or trackers.
 ### Requirement: Readable on a laptop
 
 Every page SHALL be readable without horizontal scrolling at a browser width of 1024 pixels,
-with body text at least 16 pixels high.
+with body text at least 16 pixels high. Both numbers are assumptions (`design.md`, open
+question 4).
 
 #### Scenario: Laptop width
 

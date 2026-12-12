@@ -30,12 +30,18 @@ chosen colour.
 
 The learner SHALL choose which vanilla item or block to repaint from a list the lesson
 offers. The painter SHALL show the grid titled with that choice's name, holding his saved
-painting for it, or blank if he has none.
+painting for it, or blank if he has none. The lesson SHALL open on the choice he used last, or
+the first in the list.
 
 #### Scenario: Choosing diamond the first time
 
 - **WHEN** the learner chooses the diamond from the list and has never painted it
 - **THEN** the painter shows a blank grid titled with the diamond's name
+
+#### Scenario: Opening the lesson again
+
+- **WHEN** the learner chooses dirt, leaves the page, and opens the lesson again
+- **THEN** the painter shows dirt
 
 #### Scenario: Switching between choices
 

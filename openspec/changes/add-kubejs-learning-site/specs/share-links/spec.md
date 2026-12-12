@@ -10,8 +10,8 @@ itself, so no server, account or upload is needed.
 Each lesson SHALL have a "Share" button that makes a link to the same lesson page holding the
 learner's current code, encoded in base64url in the part of the link after `#`, and copies the
 link to the clipboard. On the "Repaint Minecraft" lesson the link SHALL also hold the current
-choice's name and, if he has kept a painting for it, that painting. If the part after `#` would be
-over 16,000 characters, the page SHALL make no link and say the mod is too big to share.
+choice's name and, if he has kept a painting for it, that painting. If the data after `#s=` would
+be over 16,000 characters, the page SHALL make no link and say the mod is too big to share.
 
 #### Scenario: Making a link
 

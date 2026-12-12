@@ -36,6 +36,6 @@
 ## 4. Review and UAT
 
 - [ ] 4.1 `/sdd:conformance-review add-kubejs-learning-site`
-- [ ] 4.1a `/security-review` and an attack test on share links (they carry untrusted code)
+- [x] 4.1a `/security-review` and an attack test on share links (they carry untrusted code)
 - [ ] 4.2 UAT: each lesson's download works in Minecraft 1.21.1 + NeoForge + KubeJS
 - [ ] 4.3 UAT: the learner can follow the setup guide and lesson 1 alone
