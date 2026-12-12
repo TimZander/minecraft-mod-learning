@@ -1,0 +1,61 @@
+## Purpose
+
+Get the learner from a fresh CurseForge app to a Minecraft instance that runs KubeJS scripts,
+and show him where his scripts go and how to reload them.
+
+## ADDED Requirements
+
+### Requirement: Setup guide names the game setup
+
+The site SHALL have a setup guide page that names the exact game setup the lessons are written
+for: Minecraft Java 1.21.1, the NeoForge loader, and the KubeJS mod for 1.21.1 on NeoForge.
+
+#### Scenario: Versions are stated
+
+- **WHEN** the learner opens the setup guide
+- **THEN** the page shows "1.21.1", "NeoForge" and "KubeJS" in the first section he reads
+
+### Requirement: Setup guide walks through the CurseForge app
+
+The setup guide SHALL give numbered steps, in the CurseForge app, that create a custom
+Minecraft 1.21.1 NeoForge profile, add KubeJS to it, and start the game once so KubeJS creates
+its `kubejs` folder.
+
+#### Scenario: Steps from a fresh install
+
+- **WHEN** the learner follows the guide's steps in order, starting with the CurseForge app
+  installed and no modded profile
+- **THEN** the last step tells him what he should see to know it worked: the game reaches the
+  title screen and a `kubejs` folder exists in the profile folder
+
+### Requirement: Setup guide explains the kubejs folder
+
+The setup guide SHALL show how to open the profile folder from the CurseForge app, and SHALL
+name what each of `startup_scripts`, `server_scripts` and `assets` inside `kubejs` is for.
+
+#### Scenario: Finding the folder
+
+- **WHEN** the learner reads the folder section
+- **THEN** it names the CurseForge menu item that opens the profile folder, and lists the three
+  folders with one sentence on what goes in each
+
+### Requirement: Setup guide explains how to load changed scripts
+
+The setup guide SHALL say that a changed server script loads with the `/reload` command in a
+world, and a changed startup script or texture loads only after restarting the game.
+
+#### Scenario: Reload rules
+
+- **WHEN** the learner reads the reload section
+- **THEN** it says to type `/reload` for `server_scripts` changes and to restart Minecraft for
+  `startup_scripts` and `assets` changes
+
+### Requirement: Setup guide shows how to read script errors
+
+The setup guide SHALL show where KubeJS reports a script error, so the learner can find the
+file and line of a mistake.
+
+#### Scenario: A broken script
+
+- **WHEN** the learner has a script with a mistake in it and reads the errors section
+- **THEN** it tells him where the error appears and that the message names the file and line

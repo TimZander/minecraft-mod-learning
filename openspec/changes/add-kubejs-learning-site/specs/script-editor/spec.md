@@ -1,0 +1,88 @@
+## Purpose
+
+Let the learner edit a lesson's KubeJS code in the page and download it as files laid out
+exactly as the Minecraft profile folder expects them.
+
+## ADDED Requirements
+
+### Requirement: Code can be edited in the page
+
+Each lesson SHALL show its code in an editable box with a fixed-width font and line numbers,
+where the Tab key indents instead of leaving the box.
+
+#### Scenario: Editing
+
+- **WHEN** the learner clicks in the code box, types, and presses Tab
+- **THEN** his text appears in the box and Tab inserts an indent
+
+### Requirement: Edits are kept per lesson
+
+The site SHALL keep the learner's edited code for each lesson in the same browser, so it is
+still there when he comes back to the lesson.
+
+#### Scenario: Coming back
+
+- **WHEN** the learner edits lesson 3's code, leaves the page, and opens lesson 3 again
+- **THEN** the box shows his edited code
+
+### Requirement: Starter code can be restored
+
+Each lesson SHALL have a "Start over" button that, after the learner confirms, puts the
+lesson's starter code back in the box and forgets his edits for that lesson.
+
+#### Scenario: Start over
+
+- **WHEN** the learner has edited lesson 2's code, presses "Start over" and confirms
+- **THEN** the box shows lesson 2's starter code
+
+### Requirement: Syntax mistakes are shown before download
+
+The site SHALL check the code for JavaScript syntax errors without running it, and SHALL show
+any error in plain words with its line number next to the box.
+
+#### Scenario: Missing bracket
+
+- **WHEN** the learner deletes a closing `}` from the code
+- **THEN** the page shows that there is a mistake and on which line, and the code box is not
+  run
+
+#### Scenario: Valid code
+
+- **WHEN** the code has no syntax errors
+- **THEN** the page shows that the code looks ready
+
+### Requirement: Download gives files in the right folders
+
+Each lesson SHALL have a "Download" button that saves one zip file holding the lesson's files
+under a top-level `kubejs` folder, at the paths KubeJS reads them from, so unzipping it into
+the profile folder puts every file in place.
+
+#### Scenario: Lesson 3 download
+
+- **WHEN** the learner presses "Download" on lesson 3
+- **THEN** he gets a zip holding the item's startup script under `kubejs/startup_scripts/` and
+  its texture under `kubejs/assets/kubejs/textures/item/`
+
+#### Scenario: Downloading with a syntax mistake
+
+- **WHEN** the learner presses "Download" while the code has a syntax error
+- **THEN** the page warns him about the mistake and still lets him download if he chooses
+
+### Requirement: Downloaded code is the code in the box
+
+The script file in the zip SHALL hold exactly the text in the code box when "Download" was
+pressed.
+
+#### Scenario: Edited download
+
+- **WHEN** the learner changes a message in lesson 1's code and downloads it
+- **THEN** the script in the zip holds his changed message
+
+### Requirement: Download works without a server
+
+The zip SHALL be built in the browser, with no request to any server.
+
+#### Scenario: Offline
+
+- **WHEN** the page is already loaded and the network goes away
+- **THEN** "Download" still produces the zip
