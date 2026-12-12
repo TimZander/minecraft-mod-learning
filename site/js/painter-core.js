@@ -133,3 +133,6 @@ export function paintingFiles(paintings) {
   }
   return files;
 }
+
+// The textures a lesson's share links may carry: only the painter lesson offers any.
+export const shareTextures = (lesson) => (lesson && lesson.painter ? TEXTURE_CHOICES.map((c) => c.texture) : []);

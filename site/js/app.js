@@ -6,7 +6,7 @@ import { createEditor } from './editor.js';
 import { checkSyntax, rhinoWarnings } from './check.js';
 import { makeZip } from './zip.js';
 import { makeShareData, readShareData } from './share.js';
-import { TEXTURE_CHOICES, paintingFiles } from './painter-core.js';
+import { TEXTURE_CHOICES, paintingFiles, shareTextures } from './painter-core.js';
 import { createPainter } from './painter.js';
 
 const el = (tag, cls, text) => {
@@ -294,7 +294,7 @@ async function openShareLink(n, editor, painter, banners, codeKey) {
   if (!location.hash.startsWith('#s=')) return;
   const data = location.hash.slice(3);
   history.replaceState(null, '', location.pathname + location.search);
-  const result = await readShareData(data, { lesson: n, textures: TEXTURE_CHOICES.map((c) => c.texture) });
+  const result = await readShareData(data, { lesson: n, textures: shareTextures(LESSONS.find((l) => l.n === n)) });
   if (!result.ok) {
     const why = result.reason === 'wrong-lesson' ? ' It was made on a different lesson.' : '';
     banners.appendChild(el('p', 'note warn', "This share link didn't work." + why + " Your code wasn't changed."));
