@@ -18,6 +18,7 @@
       "Edits are kept per lesson": null,
       "Starter code can be restored": null,
       "Syntax mistakes are shown before download": null,
+      "Code KubeJS can't run is flagged": null,
       "Download gives files in the right folders": null,
       "Downloaded code is the code in the box": null,
       "Download works without a server": null
@@ -31,6 +32,7 @@
     },
     "share-links": {
       "A lesson's work can be shared as a link": null,
+      "A link can be copied by hand": null,
       "Shared work stays out of server requests": null,
       "Opening a link asks before replacing work": null,
       "Shared code is shown, never run": null,
@@ -46,7 +48,8 @@
       "Painter has colours, an eraser and a fill": null,
       "Painter is set up for one vanilla item or block": null,
       "Painting goes into the download": null,
-      "Paintings are kept": null
+      "Paintings are kept": null,
+      "A painting can be cleared": null
     }
   }
 }

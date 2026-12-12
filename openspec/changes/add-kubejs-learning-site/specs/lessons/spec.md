@@ -78,8 +78,8 @@ doing the lesson's in-game steps SHALL produce the result its goal names.
 
 ### Requirement: Lesson code explains itself
 
-Every line of starter code that uses something the lesson has not yet explained SHALL have a
-comment, in plain words, saying what it does.
+Every line of starter code that uses something neither this lesson nor an earlier one has
+explained SHALL have a comment, in plain words, saying what it does.
 
 #### Scenario: Comments in starter code
 
@@ -99,7 +99,8 @@ the home page in the same browser, without an account.
 #### Scenario: Storage unavailable
 
 - **WHEN** the browser blocks local storage
-- **THEN** the lessons still open and work, and only the done marks are not kept
+- **THEN** the lessons still open and work for that visit, and the page says that done marks,
+  edits, paintings and the name can't be kept in this browser
 
 ### Requirement: The learner's name is his own
 

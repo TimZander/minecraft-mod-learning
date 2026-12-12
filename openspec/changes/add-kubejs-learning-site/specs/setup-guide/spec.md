@@ -42,13 +42,14 @@ name what each of `startup_scripts`, `server_scripts` and `assets` inside `kubej
 ### Requirement: Setup guide explains how to load changed scripts
 
 The setup guide SHALL say that a changed server script loads with the `/reload` command in a
-world, and a changed startup script or texture loads only after restarting the game.
+world, a changed texture loads with F3+T or a restart, and a changed startup script loads only
+after restarting the game.
 
 #### Scenario: Reload rules
 
 - **WHEN** the learner reads the reload section
-- **THEN** it says to type `/reload` for `server_scripts` changes and to restart Minecraft for
-  `startup_scripts` and `assets` changes
+- **THEN** it says to type `/reload` for `server_scripts` changes, to press F3+T or restart for
+  `assets` changes, and to restart Minecraft for `startup_scripts` changes
 
 ### Requirement: Setup guide shows how to read script errors
 

@@ -62,6 +62,18 @@ any error in plain words with its line number next to the box.
 - **WHEN** the code has no syntax errors
 - **THEN** the page shows that the code looks ready
 
+### Requirement: Code KubeJS can't run is flagged
+
+The syntax check SHALL warn, with the line number, about JavaScript a browser accepts but the
+lessons avoid because KubeJS may not run it: backtick strings, `class`, `async`, `await` and
+`?.`, outside strings and comments.
+
+#### Scenario: Backtick string
+
+- **WHEN** the learner writes a message in backticks on line 4
+- **THEN** the page warns that line 4 uses something KubeJS may not run, instead of saying the
+  code looks ready
+
 ### Requirement: Download gives files in the right folders
 
 Each lesson SHALL have a "Download" button that saves one zip file holding the lesson's files

@@ -29,24 +29,37 @@ chosen colour.
 ### Requirement: Painter is set up for one vanilla item or block
 
 The learner SHALL choose which vanilla item or block to repaint from a list the lesson
-offers, and the painter SHALL start from a blank grid named for that choice.
+offers. The painter SHALL show the grid titled with that choice's name, holding his saved
+painting for it, or blank if he has none.
 
-#### Scenario: Choosing diamond
+#### Scenario: Choosing diamond the first time
 
-- **WHEN** the learner chooses the diamond from the list
+- **WHEN** the learner chooses the diamond from the list and has never painted it
 - **THEN** the painter shows a blank grid titled with the diamond's name
+
+#### Scenario: Switching between choices
+
+- **WHEN** the learner paints the diamond, switches to dirt, and switches back to the diamond
+- **THEN** the grid shows his diamond painting again
 
 ### Requirement: Painting goes into the download
 
-The lesson's "Download" SHALL put the painting in the zip as a 16x16 PNG at the path that
-replaces the chosen vanilla texture through KubeJS, `kubejs/assets/minecraft/textures/<item or
-block>/<name>.png`.
+The lesson's "Download" SHALL put every painting the learner has kept in the zip, each as a
+16x16 PNG at the path that replaces that vanilla texture through KubeJS,
+`kubejs/assets/minecraft/textures/<item or block>/<name>.png`. A choice with no painting adds
+no file.
 
 #### Scenario: Repainted diamond
 
 - **WHEN** the learner paints a picture for the diamond and presses "Download"
 - **THEN** the zip holds a 16x16 PNG of his picture at
   `kubejs/assets/minecraft/textures/item/diamond.png`
+
+#### Scenario: Two paintings
+
+- **WHEN** the learner has painted the diamond and dirt, and never painted the apple
+- **THEN** the zip holds `textures/item/diamond.png` and `textures/block/dirt.png` under
+  `kubejs/assets/minecraft/`, and nothing for the apple
 
 ### Requirement: Paintings are kept
 
@@ -57,3 +70,18 @@ it.
 
 - **WHEN** the learner paints the diamond, leaves the page and comes back to it
 - **THEN** his painting is still on the grid
+
+### Requirement: A painting can be cleared
+
+The painter SHALL have a "Clear" button that, after the learner confirms, makes every cell of
+the current choice see-through and forgets its saved painting.
+
+#### Scenario: Clearing the diamond
+
+- **WHEN** the learner presses "Clear" on his diamond painting and confirms
+- **THEN** the grid is blank, and it is still blank when he comes back to the diamond
+
+#### Scenario: Changing his mind
+
+- **WHEN** the learner presses "Clear" and does not confirm
+- **THEN** his painting stays as it was
