@@ -8,30 +8,30 @@
 - [x] 1.4 `bash scripts/sdd/check-specs.sh` passes
 - [x] 1.5 Owner answers the first open questions in `design.md`; each answer gets an ADR (0004–0010)
 - [ ] 1.5a Owner answers the remaining open questions 1–5 in `design.md` (share-link size, sharing paintings, which paintings download, laptop size, which computer)
-- [ ] 1.6 `/sdd:spec-review add-kubejs-learning-site`, findings fixed through the spec
+- [x] 1.6 `/sdd:spec-review add-kubejs-learning-site`, findings fixed through the spec
 
 ## 2. Tests first
 
-- [ ] 2.1 Zip writer: paths, bytes and CRC-32 of the output
-- [ ] 2.2 Syntax checker: reports unclosed brackets and strings with their line, never runs the code
-- [ ] 2.3 Lesson data: seven lessons in order, every part present, every path under `kubejs/`, lesson 3's embedded texture matches the committed PNG, and every starter line uses an explained idea or has a comment
-- [ ] 2.4 No file in `site/` loads anything from another host (plain links out allowed)
-- [ ] 2.5 Share links: round trip (code, texture, painting), broken, cut-off, wrong-lesson, oversize-link, oversize-code and bad-painting links refused, HTML stays text
-- [ ] 2.6 Tokenizer colours comments, strings, numbers and keywords; the Rhino check flags backticks, `class`, `async`, `await` and `?.` outside strings and comments
-- [ ] 2.7 Painter output is a 16x16 PNG at the vanilla texture's path; the download holds every kept painting and nothing for unpainted choices
-- [ ] 2.8 See 2.1–2.7 fail before the code exists
+- [x] 2.1 Zip writer: paths, bytes and CRC-32 of the output
+- [x] 2.2 Syntax checker: reports unclosed brackets and strings with their line, never runs the code
+- [x] 2.3 Lesson data: seven lessons in order, every part present, every path under `kubejs/`, lesson 3's embedded texture matches the committed PNG, and every starter line uses an explained idea or has a comment
+- [x] 2.4 No file in `site/` loads anything from another host (plain links out allowed)
+- [x] 2.5 Share links: round trip (code, texture, painting), broken, cut-off, wrong-lesson, oversize-link, oversize-code and bad-painting links refused, HTML stays text
+- [x] 2.6 Tokenizer colours comments, strings, numbers and keywords; the Rhino check flags backticks, `class`, `async`, `await` and `?.` outside strings and comments
+- [x] 2.7 Painter output is a 16x16 PNG at the vanilla texture's path; the download holds every kept painting and nothing for unpainted choices
+- [x] 2.8 See 2.1–2.7 fail before the code exists
 
 ## 3. Site
 
-- [ ] 3.1 `site/style.css`, `site/app.js` (storage, done marks, prev/next)
-- [ ] 3.2 `site/zip.js` and the editor (colours, gutter, Tab, syntax check, Start over, Download)
-- [ ] 3.3 `site/index.html` (with the name box) and `site/setup.html`
-- [ ] 3.4 Lessons 1–7: pages, starter code, Scratch comparisons, challenges with one hint, texture
-- [ ] 3.4a Pixel painter for lesson 7 (choices keep their paintings, Clear asks first)
-- [ ] 3.4b Share and open share links (always ask, drop `#s=` after, copy-by-hand fallback)
-- [ ] 3.5 `npm test` runs the tests in CI
-- [ ] 3.6 Bench: every page at 1024 px wide has no sideways scroll and body text ≥ 16 px
-- [ ] 3.7 Setup guide's unzip steps, linked from each lesson's in-game steps
+- [x] 3.1 `site/style.css`, `site/app.js` (storage, done marks, prev/next)
+- [x] 3.2 `site/zip.js` and the editor (colours, gutter, Tab, syntax check, Start over, Download)
+- [x] 3.3 `site/index.html` (with the name box) and `site/setup.html`
+- [x] 3.4 Lessons 1–7: pages, starter code, Scratch comparisons, challenges with one hint, texture
+- [x] 3.4a Pixel painter for lesson 7 (choices keep their paintings, Clear asks first)
+- [x] 3.4b Share and open share links (always ask, drop `#s=` after, copy-by-hand fallback)
+- [x] 3.5 `npm test` runs the tests in CI
+- [x] 3.6 Bench: every page at 1024 px wide has no sideways scroll and body text ≥ 16 px
+- [x] 3.7 Setup guide's unzip steps, linked from each lesson's in-game steps
 
 ## 4. Review and UAT
 
