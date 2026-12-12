@@ -8,12 +8,14 @@ and show him where his scripts go and how to reload them.
 ### Requirement: Setup guide names the game setup
 
 The site SHALL have a setup guide page that names the exact game setup the lessons are written
-for: Minecraft Java 1.21.1, the NeoForge loader, and the KubeJS mod for 1.21.1 on NeoForge.
+for: Minecraft Java 1.21.1, the NeoForge loader for 1.21.1 (21.1), and KubeJS 2101.7, and tells
+him to pick a KubeJS file whose version starts with 2101.7.
 
 #### Scenario: Versions are stated
 
 - **WHEN** the learner opens the setup guide
-- **THEN** the page shows "1.21.1", "NeoForge" and "KubeJS" in the first section he reads
+- **THEN** the page shows "1.21.1", "NeoForge" and "KubeJS 2101.7" in the first section he
+  reads
 
 ### Requirement: Setup guide walks through the CurseForge app
 
@@ -60,3 +62,15 @@ file and line of a mistake.
 
 - **WHEN** the learner has a script with a mistake in it and reads the errors section
 - **THEN** it tells him where the error appears and that the message names the file and line
+
+### Requirement: Setup guide shows how to put a download in place
+
+The setup guide SHALL show, in numbered steps, how to put a lesson's zip into the profile
+folder: open the zip, drag its `kubejs` folder onto the profile folder, and agree to merge or
+replace files. Each lesson's in-game steps SHALL link to these steps.
+
+#### Scenario: First download
+
+- **WHEN** the learner follows the steps with lesson 1's zip
+- **THEN** the steps end with `kubejs/server_scripts/` in the profile folder holding lesson 1's
+  script, not a new folder named after the zip

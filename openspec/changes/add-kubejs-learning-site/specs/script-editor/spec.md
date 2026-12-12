@@ -49,13 +49,18 @@ lesson's starter code back in the box and forgets his edits for that lesson.
 ### Requirement: Syntax mistakes are shown before download
 
 The site SHALL check the code for JavaScript syntax errors without running it, and SHALL show
-any error in plain words with its line number next to the box.
+any error in plain words next to the box, with the line it is on whenever the site can find it.
+A bracket that is never closed or a string that never ends SHALL always be given a line.
 
 #### Scenario: Missing bracket
 
-- **WHEN** the learner deletes a closing `}` from the code
-- **THEN** the page shows that there is a mistake and on which line, and the code box is not
-  run
+- **WHEN** the learner deletes the closing `}` that matches a `{` on line 3
+- **THEN** the page says a bracket on line 3 is never closed, and the code is not run
+
+#### Scenario: Unfinished string
+
+- **WHEN** line 5 has a string that opens with `'` and never closes
+- **THEN** the page says the text on line 5 is missing its closing quote
 
 #### Scenario: Valid code
 
@@ -79,6 +84,12 @@ lessons avoid because KubeJS may not run it: backtick strings, `class`, `async`,
 Each lesson SHALL have a "Download" button that saves one zip file holding the lesson's files
 under a top-level `kubejs` folder, at the paths KubeJS reads them from, so unzipping it into
 the profile folder puts every file in place.
+
+#### Scenario: Each lesson keeps its own file
+
+- **WHEN** the learner unzips lesson 1's download and then lesson 4's
+- **THEN** each lesson's script is in its own file, whose name starts with the lesson's number,
+  and lesson 1's script is still there
 
 #### Scenario: Lesson 3 download
 

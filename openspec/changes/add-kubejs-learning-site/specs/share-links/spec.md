@@ -10,12 +10,18 @@ itself, so no server, account or upload is needed.
 Each lesson SHALL have a "Share" button that makes a link to the same lesson page holding the
 learner's current code, encoded in base64url in the part of the link after `#`, and copies the
 link to the clipboard. On the "Repaint Minecraft" lesson the link SHALL also hold the current
-choice's name and its painting.
+choice's name and, if he has kept a painting for it, that painting. If the part after `#` would be
+over 16,000 characters, the page SHALL make no link and say the mod is too big to share.
 
 #### Scenario: Making a link
 
 - **WHEN** the learner presses "Share" on lesson 4
 - **THEN** a link to lesson 4 is copied, and the page says it was copied
+
+#### Scenario: Too big to share
+
+- **WHEN** the learner presses "Share" with code so long its link would pass 16,000 characters
+- **THEN** no link is copied, and the page says the mod is too big to share
 
 #### Scenario: Sharing a painting
 
@@ -45,9 +51,10 @@ to the server, and the site SHALL make no request to build or open a share link.
 ### Requirement: Opening a link asks before replacing work
 
 Opening a share link SHALL ask the person before loading the shared work. If he agrees, the
-shared code (and any painting) SHALL replace what is in the editor and his saved work for that
-lesson (and that painting choice). If he declines, nothing SHALL change. Either way, the shared
-data SHALL be removed from the address bar, so reloading the page doesn't ask again.
+shared code SHALL replace what is in the editor and his saved code for that lesson, and a shared
+painting SHALL replace his painting for that choice; a link with no painting leaves his
+paintings alone. If he declines, nothing SHALL change. Either way, the shared data SHALL be
+removed from the address bar, so reloading the page doesn't ask again.
 
 #### Scenario: Learner has his own edits
 
@@ -84,10 +91,11 @@ because the code runs in his game once downloaded.
 
 ### Requirement: Broken links fail safely
 
-A share link SHALL leave the editor and saved work unchanged and say the link didn't work when
-its data can't be decoded, is for another lesson, is longer than the site's link limit, decodes
-to more code than the site's code limit, or holds a painting that isn't 256 colours for a choice
-the lesson offers. Both limits are set in `design.md`.
+A share link SHALL leave the editor and saved work unchanged, say the link didn't work, and
+remove the shared data from the address bar when its data can't be decoded, is for another
+lesson, is over 16,000 characters, decodes to over 64,000 characters, or holds a painting that
+isn't 256 cells (each a colour or see-through) for a choice the lesson offers. Both limits are
+assumptions (`design.md`, open question 1).
 
 #### Scenario: Cut-off link
 
@@ -101,6 +109,6 @@ the lesson offers. Both limits are set in `design.md`.
 
 #### Scenario: Oversize link
 
-- **WHEN** someone opens a share link whose data is longer than the link limit, or which
-  decompresses to more code than the code limit
+- **WHEN** someone opens a share link whose data is over 16,000 characters, or which
+  decompresses to over 64,000 characters
 - **THEN** the page says the link didn't work and the editor keeps its code

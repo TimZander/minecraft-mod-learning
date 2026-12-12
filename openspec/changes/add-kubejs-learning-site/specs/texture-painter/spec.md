@@ -64,7 +64,13 @@ no file.
 ### Requirement: Paintings are kept
 
 The site SHALL keep the learner's painting for each choice in the same browser until he clears
-it.
+it. A painting is kept once at least one of its cells has a colour; choosing an item, or a grid
+whose every cell is see-through, keeps nothing.
+
+#### Scenario: Everything erased
+
+- **WHEN** the learner paints one cell of the apple and then erases it
+- **THEN** the apple has no kept painting, and "Download" adds no file for it
 
 #### Scenario: Coming back to a painting
 

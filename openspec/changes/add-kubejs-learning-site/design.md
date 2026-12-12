@@ -20,17 +20,26 @@
   `site/app.js`.
 - **Lesson content as data.** Each lesson's files (path in the zip, starter text, binary
   texture) live in `site/lessons/lessons.js`, so adding a lesson means adding one entry and one
-  page.
+  page. Script names start with the lesson number (`kubejs/server_scripts/lesson1_hello.js`), so
+  each download adds its own file and earlier lessons keep working.
+- **Page layout.** The parts in order are goal, ideas, explanation, code, steps, challenge. The
+  code part holds the editor with its toolbar (Check, Download, Share, Start over) and, on lesson
+  7, the painter beside it. "Mark as done" sits at the end with the previous/next links.
 - **Editor.** A `<textarea>` with transparent text laid exactly over a `<pre>` that shows the
   same text coloured, plus a line-number gutter and a Tab handler. The colouring is a small
   hand-written tokenizer (comments, strings, numbers, keywords), escaped as text, never HTML.
   No editor library: CodeMirror 6 needs bundling, which breaks the no-build rule, and a vendored
   CodeMirror 5 is far more code than these short scripts need.
 - **Syntax check.** `new Function(code)` compiles the text without calling it, so a syntax
-  error is reported and nothing runs. The browser's line number is offset by the wrapper and
-  corrected. KubeJS runs scripts on Rhino, which accepts less modern JavaScript than a browser;
-  lessons stay with `let`/`const`, arrow functions, `for` loops and template-free strings, which
-  Rhino in KubeJS 7 accepts.
+  error is detected and nothing runs (the Function constructor parses the body on its own, so
+  code can't close the wrapper and escape). V8 gives no line for such an error and its message
+  names the wrapper, so the site never shows the browser's message. The line comes from its own
+  checks: the tokenizer's bracket matcher (a `{([` never closed, or closed by the wrong bracket)
+  and unfinished strings; failing that, compiling growing prefixes of the code to find the first
+  line where the error isn't just "the code ended too soon"; failing that, no line. KubeJS runs
+  scripts on Rhino, which accepts less modern JavaScript than a browser; lessons stay with
+  `let`/`const`, arrow functions, `for` loops and template-free strings, which Rhino in KubeJS 7
+  accepts. Download warns only for syntax errors, not for the Rhino flags.
 - **Zip.** A small store-only (uncompressed) zip writer with CRC-32 in `site/zip.js`: about 80
   lines, no dependency. The files are a few KB, so compression doesn't matter.
 - **Textures.** Lesson 3's 16×16 PNG is committed under `site/lessons/assets/` (shown on the
@@ -41,7 +50,9 @@
   Lesson 7 offers a short list of vanilla items and blocks with their texture paths (for
   example `item/diamond`, `block/dirt`); the builder checks each path against Minecraft
   1.21.1's own textures. The new look shows after F3+T or a game restart. Choosing an item shows
-  its saved painting (or a blank grid); "Clear" forgets it. Lesson 7's code part is a short
+  its saved painting (or a blank grid); "Clear" forgets it. The painter opens on the last choice
+  used, or the first in the list. A painting with no coloured cell is deleted, not stored, so an
+  all-see-through PNG never reaches the game (it would make the vanilla item invisible). Lesson 7's code part is a short
   server script with a list of item names; when he joins a world it gives him one of each. The
   starter list holds one item, and the lesson asks him to add the ones he repainted, so the
   lesson teaches an idea (a list) and he can see his work straight away. "Download" adds every
@@ -50,10 +61,11 @@
   `painting` only on lesson 7), compressed with the browser's built-in
   `CompressionStream('deflate-raw')`, then base64url, put after `#s=` in a link to the lesson
   page. Opening reverses it. The fragment never reaches the server. Two limits: the data after
-  `#s=` (the *link limit*, open question 1) and the decompressed text (the *code limit*: 64,000
-  characters of JSON, read from the stream and abandoned once over, so a small link can't inflate
-  into megabytes). A painting must be 256 entries, each `null` or `#rrggbb`/`#rrggbbaa`, and
-  `texture` one of the lesson's choices. The page always asks before loading; yes replaces the
+  `#s=` (16,000 characters) and the decompressed JSON (64,000 characters, read from the stream
+  and abandoned once over, so a small link can't inflate into megabytes). A painting must be 256
+  entries, each `null` (see-through) or `#rrggbb`, and `texture` one of the lesson's choices;
+  lesson 7's link omits `painting` when the choice has none. Share refuses a link over the limit.
+  A broken link is also dropped from the address bar. The page always asks before loading; yes replaces the
   editor and saved code (and that choice's saved painting), and `history.replaceState` then drops
   the `#s=` part. If `navigator.clipboard.writeText` fails, the link is shown selected in a box.
 - **Mob drops.** KubeJS's 1.21 loot API is poorly documented. The lesson uses whichever of
@@ -71,13 +83,17 @@
   (output unzips with the right paths and bytes), the syntax checker (error and line), lesson
   data (every lesson has every part, paths under `kubejs/`), share-link encode/decode (round
   trip, broken and oversize links refused, HTML kept as text), the tokenizer, PNG output of the
-  painter, and a static check that no file in `site/` references another host. In-game behaviour can't be tested in CI: it is the UAT.
+  painter, and a static check that no file in `site/` loads anything from another host (`src`,
+  stylesheet `href`, CSS `url()`, `fetch`/`import`); plain `<a href>` links out are allowed.
+  The laptop-width rule is a bench, not a unit test: a Playwright script with the preinstalled
+  Chromium opens every page at 1024 px and measures scroll width and body font size. In-game behaviour can't be tested in CI: it is the UAT.
 
 ## Open questions (the change proceeds on the assumption given)
 
 1. **Share-link size.** How long may a share link be?
    *Assumption:* the data after `#s=` is at most 16,000 characters, which fits every lesson's
-   code with room to spare and works in chat apps and email.
+   code with room to spare and works in chat apps and email; decoded data is at most 64,000
+   characters.
 2. **Sharing a painting.** Should lesson 7's share link carry the painting too?
    *Assumption:* yes, the current choice's painting; 256 pixels compress to well under the limit.
 3. **Which paintings go in the download.** Lesson 7 keeps a painting per choice.
@@ -86,6 +102,9 @@
 4. **Laptop size.** What screen should pages be checked at?
    *Assumption:* readable with no sideways scrolling at 1024 pixels wide, with body text at least
    16 pixels high (the "Readable on a laptop" requirement uses these numbers).
+5. **Which computer.** The download steps differ between Windows and macOS.
+   *Assumption:* the learner uses Windows (Chrome or Edge); the guide's unzip steps are written
+   for Windows File Explorer, with one sentence for macOS.
 
 ## Risks
 
