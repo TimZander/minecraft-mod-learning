@@ -8,6 +8,7 @@ import { makeZip } from './zip.js';
 import { makeShareData, readShareData } from './share.js';
 import { TEXTURE_CHOICES, paintingFiles, shareTextures } from './painter-core.js';
 import { createPainter } from './painter.js';
+import { canSend, getFolder, savedFolder, writeFiles, nextStep } from './send.js';
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -169,8 +170,23 @@ function lesson(n) {
   const shareBtn = el('button', null, 'Share');
   const resetBtn = el('button', 'danger', 'Start over');
   for (const b of [downloadBtn, shareBtn, resetBtn]) b.type = 'button';
+  const lessonFiles = (verb) => {
+    const value = editor.value;
+    const check = checkSyntax(value);
+    if (!check.ok && !window.confirm(check.message + '\n\n' + verb + ' anyway?')) return null;
+    const files = [];
+    for (const f of L.files) {
+      if (f.editable) files.push({ path: f.path, data: value });
+      else if (f.base64) files.push({ path: f.path, data: Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0)) });
+    }
+    if (painter) files.push(...paintingFiles(painter.paintings()));
+    return files;
+  };
+  const sender = sendControls(() => lessonFiles('Send'));
+  if (sender) { toolbar.append(sender.btn); downloadBtn.className = ''; }
   toolbar.append(downloadBtn, shareBtn, resetBtn);
   codeSec.appendChild(toolbar);
+  if (sender) codeSec.appendChild(sender.out);
   const shareOut = el('div', 'share-out');
   shareOut.setAttribute('aria-live', 'polite');
   codeSec.appendChild(shareOut);
@@ -183,24 +199,8 @@ function lesson(n) {
   });
 
   downloadBtn.addEventListener('click', () => {
-    const value = editor.value;
-    const check = checkSyntax(value);
-    if (!check.ok && !window.confirm(check.message + '\n\nDownload anyway?')) return;
-    const files = [];
-    for (const f of L.files) {
-      if (f.editable) files.push({ path: f.path, data: value });
-      else if (f.base64) files.push({ path: f.path, data: Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0)) });
-    }
-    if (painter) files.push(...paintingFiles(painter.paintings()));
-    const blob = new Blob([makeZip(files)], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = el('a');
-    a.href = url;
-    a.download = 'lesson' + n + '-' + L.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.zip';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    const files = lessonFiles('Download');
+    if (files) saveZip(files, 'lesson' + n + '-' + L.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.zip');
   });
 
   shareBtn.addEventListener('click', async () => {
@@ -316,6 +316,45 @@ async function openShareLink(n, editor, painter, banners, codeKey) {
   banners.appendChild(el('p', 'note good', 'Loaded the shared version.'));
 }
 
+// A "Send to game" button (only where the browser can write to a picked folder) and the place
+// its result is shown. getFiles returns the files to write, or null to stop.
+function sendControls(getFiles) {
+  if (!canSend()) return null;
+  const btn = el('button', 'primary', 'Send to game');
+  btn.type = 'button';
+  const out = el('div', 'send-out');
+  out.setAttribute('aria-live', 'polite');
+  const say = (cls, text) => out.appendChild(el('p', cls, text));
+  const send = async (choose) => {
+    const files = getFiles();
+    if (!files) return;
+    out.textContent = '';
+    if (choose || !(await savedFolder())) {
+      const ask = 'Next, pick your Minecraft profile folder.\n\n' +
+        'In the CurseForge app: click your profile, click the three dots next to Play, then Open Folder. ' +
+        'Copy the address from the top of that window and paste it into the next window.\n\n' +
+        "The site only writes the lesson's files into that folder's kubejs folder.";
+      if (!window.confirm(ask)) return;
+    }
+    const got = await getFolder(choose);
+    if (got.reason === 'cancelled') return;
+    if (got.reason === 'denied') { say('note', 'The browser did not allow it. Press Send to game again and choose Allow.'); return; }
+    if (got.reason === 'not-profile') {
+      say('note', 'The folder "' + got.name + '" is not a Minecraft profile folder: it has no mods or kubejs folder inside. Press Send to game and pick the folder CurseForge opens.');
+      return;
+    }
+    const written = await writeFiles(got.root, files);
+    say('sent', 'Sent to your game (' + got.name + '): ' + written.map((x) => x.split('/').pop()).join(', ') + '.');
+    say(null, nextStep(written));
+    const change = el('button', 'link', 'Use a different folder');
+    change.type = 'button';
+    change.addEventListener('click', () => send(true));
+    out.appendChild(change);
+  };
+  btn.addEventListener('click', () => send(false));
+  return { btn, out };
+}
+
 function saveZip(files, name) {
   const url = URL.createObjectURL(new Blob([makeZip(files)], { type: 'application/zip' }));
   const a = el('a');
@@ -332,8 +371,14 @@ function setup() {
   if (!spot) return;
   const btn = el('button', 'primary', 'Download the test mod');
   btn.type = 'button';
-  btn.addEventListener('click', () => saveZip([{ path: TEST_MOD.path, data: TEST_MOD.code }], 'test-mod.zip'));
-  spot.appendChild(btn);
+  const files = () => [{ path: TEST_MOD.path, data: TEST_MOD.code }];
+  btn.addEventListener('click', () => saveZip(files(), 'test-mod.zip'));
+  const sender = sendControls(files);
+  const row = el('div', 'toolbar');
+  if (sender) { row.append(sender.btn); btn.className = ''; }
+  row.append(btn);
+  spot.appendChild(row);
+  if (sender) spot.appendChild(sender.out);
 }
 
 const body = document.body;

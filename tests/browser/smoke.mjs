@@ -469,6 +469,132 @@ await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host 
   await ctx.close();
 });
 
+// Send to game (ADR 0016): the folder picker is replaced by a folder in the browser's private
+// storage, which has the same handle API.
+// Each page's picker returns the private-storage folder named by window.__pick.
+const STUB = () => {
+  window.showDirectoryPicker = async () => {
+    if (window.__pick === 'cancel') throw new DOMException('aborted', 'AbortError');
+    const opfs = await navigator.storage.getDirectory();
+    let d = opfs;
+    for (const p of window.__pick.split('/')) d = await d.getDirectoryHandle(p, { create: true });
+    return d;
+  };
+  window.__read = async (p) => {
+    let d = await navigator.storage.getDirectory();
+    const parts = p.split('/');
+    for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x);
+    const f = await (await d.getFileHandle(parts[parts.length - 1])).getFile();
+    return f.name.endsWith('.png') ? f.size : await f.text();
+  };
+};
+
+async function sendPage(ctx, n) {
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.goto(base + (n === 'setup' ? 'setup.html' : 'lessons/' + n + '.html'));
+  return page;
+}
+const sendBtn = (page) => page.getByRole('button', { name: 'Send to game', exact: true });
+
+const ctx = await browser.newContext();
+await ctx.addInitScript(STUB);
+
+await check('send: a folder that is not a profile is refused', async () => {
+  const page = await sendPage(ctx, 1);
+  await page.evaluate(() => { window.__pick = 'Downloads'; });
+  await sendBtn(page).click();
+  await page.getByText('is not a Minecraft profile').waitFor();
+  await page.close();
+});
+
+await check('send: lesson 1 writes its script into a profile folder and says /reload', async () => {
+  const page = await sendPage(ctx, 1);
+  await page.evaluate(async () => {
+    window.__pick = 'Instances/Lessons';
+    let d = await navigator.storage.getDirectory();
+    for (const p of ['Instances', 'Lessons', 'mods']) d = await d.getDirectoryHandle(p, { create: true });
+  });
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Lessons): lesson1_hello.js.').waitFor();
+  await page.locator('.send-out').getByText('type /reload').waitFor();
+  const text = await page.evaluate(() => window.__read('Instances/Lessons/kubejs/server_scripts/lesson1_hello.js'));
+  assert.match(text, /PlayerEvents\.loggedIn/);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+await check('send: the folder is remembered: lesson 3 sends with no picker, says restart', async () => {
+  const page = await sendPage(ctx, 3);
+  await page.evaluate(() => { window.__pick = 'cancel'; });
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Lessons): lesson3_ruby.js, ruby.png.').waitFor();
+  await page.locator('.send-out').getByText('Restart Minecraft').waitFor();
+  const size = await page.evaluate(() => window.__read('Instances/Lessons/kubejs/assets/kubejs/textures/item/ruby.png'));
+  assert.equal(size, fs.statSync(root + 'lessons/assets/ruby.png').size);
+  await page.close();
+});
+
+await check('send: picking kubejs itself writes inside it; lesson 7 says F3+T', async () => {
+  const page = await sendPage(ctx, 7);
+  await page.evaluate(() => { window.__pick = 'Other/kubejs'; });
+  await page.locator('canvas').first().scrollIntoViewIfNeeded();
+  const box = await page.locator('canvas').first().boundingBox();
+  await page.mouse.click(box.x + 5, box.y + 5);
+  await page.getByRole('button', { name: 'Use a different folder' }).count(); // none yet
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Lessons)').waitFor();
+  await page.getByRole('button', { name: 'Use a different folder' }).click();
+  await page.getByText('Sent to your game (kubejs)').waitFor();
+  await page.locator('.send-out').getByText('press F3+T').waitFor();
+  const text = await page.evaluate(() => window.__read('Other/kubejs/server_scripts/lesson7_repaint.js'));
+  assert.match(text, /give/);
+  const png = await page.evaluate(() => window.__read('Other/kubejs/assets/minecraft/textures/item/diamond.png'));
+  assert.ok(png > 0);
+  await page.close();
+});
+
+await check('send: cancelling the picker changes nothing', async () => {
+  const c2 = await browser.newContext();
+  await c2.addInitScript(STUB);
+  const page = await sendPage(c2, 2);
+  await page.evaluate(() => { window.__pick = 'cancel'; });
+  await sendBtn(page).click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.send-out').innerText(), '');
+  await c2.close();
+});
+
+await check('send: browsers without the folder API show only Download', async () => {
+  const c3 = await browser.newContext();
+  await c3.addInitScript(() => { delete window.showDirectoryPicker; });
+  const page = await sendPage(c3, 1);
+  assert.equal(await sendBtn(page).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Download', exact: true }).count(), 1);
+  await c3.close();
+});
+
+await check('send: the setup guide sends the test mod, and lesson 1 then reuses the folder', async () => {
+  const c4 = await browser.newContext();
+  await c4.addInitScript(STUB);
+  const page = await sendPage(c4, 'setup');
+  await page.evaluate(async () => {
+    window.__pick = 'P';
+    let d = await navigator.storage.getDirectory();
+    for (const p of ['P', 'mods']) d = await d.getDirectoryHandle(p, { create: true });
+  });
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (P): lesson1_hello.js.').waitFor();
+  assert.match(await page.evaluate(() => window.__read('P/kubejs/server_scripts/lesson1_hello.js')), /Your mods are working/);
+  const l1 = await sendPage(c4, 1);
+  await l1.evaluate(() => { window.__pick = 'cancel'; });
+  await sendBtn(l1).click();
+  await l1.getByText('Sent to your game (P): lesson1_hello.js.').waitFor();
+  await c4.close();
+});
+
 await browser.close();
 server.close();
 console.log(results.join('\n'));

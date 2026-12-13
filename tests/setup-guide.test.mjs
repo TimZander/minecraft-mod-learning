@@ -53,6 +53,17 @@ test('numbered unzip steps that end with the script in place, not a new folder',
   assert.match(s, /It worked if.*server_scripts.*lesson1_hello\.js.*no new folder/);
 });
 
+test('the unzip steps say Send to game does it in one press in Chrome or Edge', () => {
+  assert.match(section('unzip'), /Chrome or Edge.*Send to game/);
+});
+
+test("every lesson's first step that loads files says Send to game, or Download and the unzip steps", () => {
+  for (const l of LESSONS) {
+    const st = l.steps.find((x) => x.includes('{unzip}'));
+    assert.match(st, /Send to game.*Download.*\{unzip\}/, 'lesson ' + l.n);
+  }
+});
+
 test("every lesson's in-game steps link to the unzip steps", () => {
   for (const l of LESSONS) assert.ok(l.steps.some((s) => s.includes('{unzip}')), 'lesson ' + l.n);
 });

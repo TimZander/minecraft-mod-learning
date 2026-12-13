@@ -79,7 +79,7 @@ export const LESSONS = [
     ],
     steps: [
       'This is the test mod you tried in the setup guide. Change the words between the quote marks to your own welcome, like `\'Welcome back!\'`. Keep the quote marks.',
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip} It replaces the test mod.',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip} It replaces the test mod.',
       'Start Minecraft from the CurseForge app and open your test world. Already in it? Type `/reload`, then leave the world and join it again.',
       'Look at the chat in the bottom-left corner. You should see your own words.',
     ],
@@ -130,7 +130,7 @@ export const LESSONS = [
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'In your test world, type `/reload` and press Enter.',
       'Open a crafting table and fill all nine squares with dirt.',
       'A diamond should appear on the right. Take it!',
@@ -179,7 +179,7 @@ export const LESSONS = [
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'Close Minecraft completely, then start it again from the CurseForge app. Startup scripts only load when the game starts.',
       'Open your test world and type `/give @s kubejs:ruby`. (In Creative you can also search for "Ruby" in your inventory.)',
       'You should get a red gem called Ruby, with the picture from this page.',
@@ -225,7 +225,7 @@ export const LESSONS = [
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'In your test world, type `/reload`. Then type `/give @s minecraft:stick` to get a stick.',
       'Hold the stick, point at the sky and right-click.',
       'You should see "Boing!" in the chat and a jump icon in the top-right corner. Press space: you jump really high!',
@@ -275,7 +275,7 @@ export const LESSONS = [
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'In your test world, type `/reload`. Then type `/give @s minecraft:feather` to get a feather.',
       'Stand outside, with open sky above you. Hold the feather and right-click.',
       'You should see a line of 10 diamonds fall around you.',
@@ -324,7 +324,7 @@ export const LESSONS = [
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'In your test world, type `/reload`.',
       'Type `/summon minecraft:zombie ~ ~ ~3` four times to make four zombies. Then type `/kill @e[type=minecraft:zombie]`.',
       'Look where the zombies were: about half of them should have dropped a green emerald.',
@@ -375,7 +375,7 @@ export const LESSONS = [
     painter: true,
     steps: [
       'Choose an item or block in the painter, and paint its new look.',
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
       'If Minecraft is open, press F3+T to reload pictures (or restart Minecraft). Then type `/reload` and leave and join your test world.',
       'You should get one of each item in the list, and everything you repainted should have your new look.',
     ],
