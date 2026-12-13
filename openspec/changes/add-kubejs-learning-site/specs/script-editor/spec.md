@@ -108,10 +108,59 @@ the profile folder puts every file in place.
 - **WHEN** the learner presses "Download" while the code has a syntax error
 - **THEN** the page warns him about the mistake and still lets him download if he chooses
 
+### Requirement: Send to game writes the files into the profile folder
+
+In a browser that lets a page write to a folder the user picks (Chrome and Edge), each lesson
+SHALL also have a "Send to game" button that writes the same files Download would put in the zip
+straight into the profile folder, at the same paths, replacing files already there. The first
+time, it SHALL say which folder to pick and ask for it; later sends SHALL reuse that folder
+(the browser may ask again for permission). In other browsers the button SHALL NOT appear and
+Download works as before.
+
+#### Scenario: First send
+
+- **WHEN** the learner presses "Send to game" on lesson 1 for the first time and picks his
+  profile folder
+- **THEN** lesson 1's script is written to `kubejs/server_scripts/lesson1_hello.js` in that
+  folder, and the page names the file it wrote and says to type `/reload`
+
+#### Scenario: Folder remembered
+
+- **WHEN** the learner has sent lesson 1 and then presses "Send to game" on lesson 3
+- **THEN** no folder picker opens, the script and texture are written, and the page says to
+  restart Minecraft
+
+#### Scenario: Browser without folder access
+
+- **WHEN** the lesson page is opened in a browser that can't write to a picked folder
+- **THEN** there is no "Send to game" button and "Download" is there
+
+### Requirement: Send to game refuses a folder that isn't a profile
+
+"Send to game" SHALL write nothing to a folder that holds neither a `mods` nor a `kubejs`
+folder and isn't itself named `kubejs`, and SHALL say it isn't a Minecraft profile folder.
+Picking a folder named `kubejs` SHALL write the files inside it.
+
+#### Scenario: Wrong folder
+
+- **WHEN** the learner picks his Downloads folder
+- **THEN** nothing is written and the page says it isn't a Minecraft profile folder
+
+### Requirement: The next step names how to load the files
+
+After a send, the page SHALL say how to load what was written: restart Minecraft when a startup
+script was written, press F3+T and then type `/reload` when a texture but no startup script was
+written, and otherwise type `/reload`.
+
+#### Scenario: Lesson 7 send
+
+- **WHEN** the learner sends lesson 7 with a painting
+- **THEN** the page says to press F3+T and then type `/reload`
+
 ### Requirement: Downloaded code is the code in the box
 
-The script file in the zip SHALL hold exactly the text in the code box when "Download" was
-pressed.
+The script file in the zip, or the file "Send to game" writes, SHALL hold exactly the text in
+the code box when the button was pressed.
 
 #### Scenario: Edited download
 

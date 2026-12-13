@@ -21,6 +21,9 @@
       "Syntax mistakes are shown before download": null,
       "Code KubeJS can't run is flagged": null,
       "Download gives files in the right folders": null,
+      "Send to game writes the files into the profile folder": null,
+      "Send to game refuses a folder that isn't a profile": null,
+      "The next step names how to load the files": null,
       "Downloaded code is the code in the box": null,
       "Download works without a server": null
     },
@@ -32,7 +35,8 @@
       "Setup guide shows how to read script errors": null,
       "Setup guide shows how to put a download in place": null,
       "Setup guide links to the software it needs": null,
-      "Setup guide has a test mod that already works": null
+      "Setup guide has a test mod that already works": null,
+      "The test mod can be sent to the game": null
     },
     "share-links": {
       "A lesson's work can be shared as a link": null,

@@ -21,3 +21,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0013](0013-ci-recipes-previews-and-a-test-workflow.md) | Previews from TimZander/ci-recipes; production deployed by a workflow after the tests | accepted |
 | [0014](0014-owner-answers-open-questions.md) | The owner keeps every assumption in the change's open questions | accepted |
 | [0015](0015-browser-bench-in-ci.md) | Run the browser bench in CI, with one pinned Playwright installed unsaved | accepted |
+| [0016](0016-send-to-game-with-file-system-access.md) | "Send to game" writes lesson files straight into the profile folder | accepted |

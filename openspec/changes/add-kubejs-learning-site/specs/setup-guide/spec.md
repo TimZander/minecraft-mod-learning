@@ -67,7 +67,9 @@ file and line of a mistake.
 
 The setup guide SHALL show, in numbered steps, how to put a lesson's zip into the profile
 folder: open the zip, drag its `kubejs` folder onto the profile folder, and agree to merge or
-replace files. Each lesson's in-game steps SHALL link to these steps.
+replace files. It SHALL say that in Chrome or Edge, "Send to game" does this in one press.
+Each lesson's in-game steps SHALL say to press "Send to game", or Download and these steps,
+which they link to.
 
 #### Scenario: First download
 
@@ -102,3 +104,16 @@ file name, so lesson 1's download replaces it.
 - **THEN** he gets a zip holding only `kubejs/server_scripts/lesson1_hello.js`, whose code sends
   "Hello! Your mods are working." when a player joins, and the guide's next steps say to put it
   in place, join the test world and look for that message in the chat
+
+### Requirement: The test mod can be sent to the game
+
+Where the browser can write to a picked folder, the setup guide's test mod SHALL also have a
+"Send to game" button that works like a lesson's, so the learner picks his profile folder once,
+before lesson 1.
+
+#### Scenario: Sending the test mod
+
+- **WHEN** the learner presses the test mod's "Send to game" button in Chrome and picks his
+  profile folder
+- **THEN** `kubejs/server_scripts/lesson1_hello.js` in that folder holds the test mod, and
+  lesson 1's "Send to game" later writes to the same folder without asking which one
