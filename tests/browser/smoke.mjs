@@ -487,13 +487,37 @@ const STUB = () => {
     const f = await (await d.getFileHandle(parts[parts.length - 1])).getFile();
     return f.name.endsWith('.png') ? f.size : await f.text();
   };
+  // Every file path under a private-storage folder, to show what was (not) written.
+  window.__list = async (p) => {
+    let d = await navigator.storage.getDirectory();
+    for (const x of p.split('/')) d = await d.getDirectoryHandle(x, { create: true });
+    const out = [];
+    const walk = async (dir, pre) => {
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind === 'directory') await walk(h, pre + name + '/'); else out.push(pre + name);
+      }
+    };
+    await walk(d, '');
+    return out.sort();
+  };
+  window.__mkdirs = async (...paths) => {
+    for (const p of paths) {
+      let d = await navigator.storage.getDirectory();
+      for (const x of p.split('/')) d = await d.getDirectoryHandle(x, { create: true });
+    }
+  };
 };
 
-async function sendPage(ctx, n) {
+async function sendPage(ctx, n, answers) {
   const page = await ctx.newPage();
   page.errors = [];
+  page.seen = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
-  page.on('dialog', (d) => d.accept());
+  page.on('dialog', (d) => {
+    page.seen.push(d.message());
+    const yes = answers && answers.length ? answers.shift() : true;
+    if (yes) d.accept(); else d.dismiss();
+  });
   await page.goto(base + (n === 'setup' ? 'setup.html' : 'lessons/' + n + '.html'));
   return page;
 }
@@ -504,9 +528,24 @@ await ctx.addInitScript(STUB);
 
 await check('send: a folder that is not a profile is refused', async () => {
   const page = await sendPage(ctx, 1);
+  await page.evaluate(() => window.__mkdirs('Downloads/Pictures'));
   await page.evaluate(() => { window.__pick = 'Downloads'; });
   await sendBtn(page).click();
   await page.getByText('is not a Minecraft profile').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__list('Downloads')), []);
+  await page.getByRole('button', { name: 'Use a different folder' }).waitFor();
+  await page.close();
+});
+
+await check('send: a folder made by Extract All, or kubejs itself, is refused and left alone', async () => {
+  const page = await sendPage(ctx, 1);
+  await page.evaluate(() => window.__mkdirs('Downloads/lesson1-say-hello/kubejs/server_scripts'));
+  for (const pick of ['Downloads/lesson1-say-hello', 'Downloads/lesson1-say-hello/kubejs']) {
+    await page.evaluate((x) => { window.__pick = x; }, pick);
+    await page.getByRole('button', { name: 'Use a different folder' }).count().then((c) => (c ? page.getByRole('button', { name: 'Use a different folder' }).click() : sendBtn(page).click()));
+    await page.locator('.send-out').getByText('pick the folder CurseForge opens').waitFor();
+  }
+  assert.deepEqual(await page.evaluate(() => window.__list('Downloads')), []);
   await page.close();
 });
 
@@ -526,6 +565,32 @@ await check('send: lesson 1 writes its script into a profile folder and says /re
   await page.close();
 });
 
+await check('send: the file written is exactly the text in the box', async () => {
+  const page = await sendPage(ctx, 1);
+  const ta = page.locator('textarea.code-input');
+  await ta.fill((await ta.inputValue()).replace('Hello! Your mods are working.', 'Welcome back, builder!'));
+  const typed = await ta.inputValue();
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Lessons): lesson1_hello.js.').waitFor();
+  assert.equal(await page.evaluate(() => window.__read('Instances/Lessons/kubejs/server_scripts/lesson1_hello.js')), typed);
+  await page.close();
+});
+
+await check('send with a mistake: warns, Cancel writes nothing, OK sends', async () => {
+  const page = await sendPage(ctx, 4, [false, true]);
+  const ta = page.locator('textarea.code-input');
+  await ta.fill((await ta.inputValue()).replace('})', ')'));
+  const typed = await ta.inputValue();
+  await sendBtn(page).click();
+  await page.waitForTimeout(300);
+  assert.match(page.seen[0], /Send anyway/);
+  assert.deepEqual((await page.evaluate(() => window.__list('Instances/Lessons'))).filter((f) => f.includes('lesson4')), []);
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Lessons): lesson4_wand.js.').waitFor();
+  assert.equal(await page.evaluate(() => window.__read('Instances/Lessons/kubejs/server_scripts/lesson4_wand.js')), typed);
+  await page.close();
+});
+
 await check('send: the folder is remembered: lesson 3 sends with no picker, says restart', async () => {
   const page = await sendPage(ctx, 3);
   await page.evaluate(() => { window.__pick = 'cancel'; });
@@ -537,23 +602,43 @@ await check('send: the folder is remembered: lesson 3 sends with no picker, says
   await page.close();
 });
 
-await check('send: picking kubejs itself writes inside it; lesson 7 says F3+T', async () => {
+await check('send: lesson 7 sends script and painting to a different folder, says F3+T', async () => {
   const page = await sendPage(ctx, 7);
-  await page.evaluate(() => { window.__pick = 'Other/kubejs'; });
+  await page.evaluate(() => window.__mkdirs('Other/mods'));
+  await page.evaluate(() => { window.__pick = 'Other'; });
   await page.locator('canvas').first().scrollIntoViewIfNeeded();
   const box = await page.locator('canvas').first().boundingBox();
   await page.mouse.click(box.x + 5, box.y + 5);
-  await page.getByRole('button', { name: 'Use a different folder' }).count(); // none yet
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Lessons)').waitFor();
   await page.getByRole('button', { name: 'Use a different folder' }).click();
-  await page.getByText('Sent to your game (kubejs)').waitFor();
+  await page.getByText('Sent to your game (Other)').waitFor();
   await page.locator('.send-out').getByText('press F3+T').waitFor();
   const text = await page.evaluate(() => window.__read('Other/kubejs/server_scripts/lesson7_repaint.js'));
   assert.match(text, /give/);
   const png = await page.evaluate(() => window.__read('Other/kubejs/assets/minecraft/textures/item/diamond.png'));
   assert.ok(png > 0);
   await page.close();
+});
+
+await check('send: a saved folder that is gone is reported and forgotten; the next press asks again', async () => {
+  const c5 = await browser.newContext();
+  await c5.addInitScript(STUB);
+  const page = await sendPage(c5, 1);
+  await page.evaluate(() => window.__mkdirs('Gone/mods', 'New/mods'));
+  await page.evaluate(() => { window.__pick = 'Gone'; });
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (Gone)').waitFor();
+  await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry('Gone', { recursive: true }));
+  await page.evaluate(() => { window.__pick = 'New'; });
+  const before = page.seen.length;
+  await sendBtn(page).click();
+  await page.locator('.send-out').getByText("can't be used").waitFor();
+  await page.getByRole('button', { name: 'Use a different folder' }).waitFor();
+  await sendBtn(page).click();
+  await page.getByText('Sent to your game (New)').waitFor();
+  assert.ok(page.seen.slice(before).some((m) => /pick your Minecraft profile folder/.test(m)), 'asked for the folder again');
+  await c5.close();
 });
 
 await check('send: cancelling the picker changes nothing', async () => {

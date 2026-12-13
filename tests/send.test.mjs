@@ -21,14 +21,15 @@ function folder(name, children = {}) {
   };
 }
 
-test('a folder with mods or kubejs inside is a profile; one named kubejs is used as is', async () => {
-  assert.equal((await profileRoot(folder('Mod Lessons', { mods: {} }))).kubejsItself, false);
-  assert.equal((await profileRoot(folder('Mod Lessons', { kubejs: {} }))).kubejsItself, false);
-  assert.equal((await profileRoot(folder('kubejs'))).kubejsItself, true);
+test('only a folder with a mods folder inside is a profile', async () => {
+  assert.ok(await profileRoot(folder('Mod Lessons', { mods: {} })));
+  assert.ok(await profileRoot(folder('Mod Lessons', { mods: {}, kubejs: {} })));
 });
 
-test('a folder that is not a profile is refused', async () => {
+test('a folder without mods is refused: Downloads, kubejs itself, or an Extract All folder', async () => {
   assert.equal(await profileRoot(folder('Downloads', { Pictures: {} })), null);
+  assert.equal(await profileRoot(folder('kubejs', { server_scripts: {} })), null);
+  assert.equal(await profileRoot(folder('lesson1-say-hello', { kubejs: { server_scripts: {} } })), null);
 });
 
 test('files go to the same paths as in the zip, replacing what is there', async () => {
@@ -42,13 +43,6 @@ test('files go to the same paths as in the zip, replacing what is there', async 
   assert.deepEqual(written, files.map((f) => f.path));
   assert.equal(p.dirs.kubejs.dirs.server_scripts.files['lesson1_hello.js'], 'new');
   assert.deepEqual(p.dirs.kubejs.dirs.assets.dirs.kubejs.dirs.textures.dirs.item.files['ruby.png'], new Uint8Array([1, 2]));
-});
-
-test('picking kubejs itself writes inside it, not in a kubejs folder within it', async () => {
-  const k = folder('kubejs');
-  await writeFiles(await profileRoot(k), [{ path: 'kubejs/server_scripts/a.js', data: 'x' }]);
-  assert.equal(k.dirs.server_scripts.files['a.js'], 'x');
-  assert.equal(k.dirs.kubejs, undefined);
 });
 
 test('the next step: restart for startup scripts, F3+T then /reload for textures, else /reload', () => {

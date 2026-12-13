@@ -80,6 +80,8 @@ test('a test mod that already works comes after the unzip steps, with what to se
   assert.ok(html.indexOf('<section id="test-mod">') > html.indexOf('<section id="unzip">'), 'after unzip');
   const s = section('test-mod');
   assert.ok(s.includes('Hello! Your mods are working.'));
+  assert.match(s, /Send to game.*Download the test mod.*kubejs folder in your profile folder/, 'put it in place');
+  assert.match(s, /open your Test world/, 'join the test world');
   assert.match(html, /<section id="test-mod">[\s\S]*?href="#errors"/);
   assert.match(html, /<section id="test-mod">[\s\S]*?id="test-mod-download"/);
   assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);

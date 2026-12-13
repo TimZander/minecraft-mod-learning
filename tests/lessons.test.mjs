@@ -107,6 +107,6 @@ test('lesson 1 starts from the test mod and asks him to change it, then add his 
   const file = l.files.find((f) => f.editable);
   assert.equal(file.path, TEST_MOD.path);
   assert.equal(file.starter, TEST_MOD.code);
-  assert.match(l.steps[0], /quote marks/);
-  assert.match(l.challenge, /name/);
+  assert.match(l.steps[0], /Change the words between the quote marks/);
+  assert.match(l.challenge, /your Minecraft name/);
 });
