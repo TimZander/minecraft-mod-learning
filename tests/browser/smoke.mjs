@@ -28,7 +28,9 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + server.address().port + '/';
 const host = new URL(base).host;
 
-const browser = await chromium.launch();
+// Full Chromium, not the headless shell: the shell crashes when a page reads a saved folder
+// handle back from IndexedDB, and learners run full Chrome or Edge.
+const browser = await chromium.launch({ channel: 'chromium' });
 const results = [];
 const check = async (name, fn) => {
   try { await fn(); results.push('ok   ' + name); } catch (e) { results.push('FAIL ' + name + ': ' + e.message.split('\n')[0]); }

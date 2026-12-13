@@ -43,7 +43,7 @@ test('test.yml runs the browser bench with one pinned Playwright and nothing els
   assert.equal(parts.length, 2, 'test.yml has a browser job');
   const job = parts[1];
   assert.match(job, /npm install --no-save --ignore-scripts playwright@\d+\.\d+\.\d+\n/);
-  assert.match(job, /npx playwright install --with-deps chromium/);
+  assert.match(job, /npx playwright install --with-deps --no-shell chromium/);
   assert.match(job, /run: node tests\/browser\/smoke\.mjs/);
 });
 

@@ -33,3 +33,6 @@ runs beside the unit tests rather than after them.
 - Bad, because each run bills about 1–2 more minutes for the Chromium download.
 - Bad, because the Playwright pin is a version number in a workflow, not a lock file; move it by
   hand.
+- Neutral: the bench runs full Chromium (`channel: 'chromium'`, installed with `--no-shell`),
+  not Playwright's headless shell. The shell crashes when a page reads a saved folder handle
+  back from IndexedDB, which Send to game (ADR 0016) does; learners run full Chrome or Edge.
