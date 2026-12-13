@@ -45,7 +45,7 @@
 - [x] 5.1 Setup guide links to the CurseForge app, Minecraft Java Edition and KubeJS
 - [x] 5.2 Setup guide's test mod (a hello that already works), downloaded from the guide
 - [x] 5.3 Lesson 1 starts from the test mod and asks him to change it
-- [ ] 5.4 Conformance review of section 5
+- [x] 5.4 Conformance review of section 5
 - [x] 5.5 Send to game on every lesson and the test mod (Chrome and Edge; others keep Download)
 - [x] 5.6 Setup guide and lesson steps say to press Send to game, or Download and unzip
-- [ ] 5.7 Conformance fixes: Send needs a `mods` folder, a failing saved folder is forgotten, Send warns about mistakes
+- [x] 5.7 Conformance fixes: Send needs a `mods` folder, a failing saved folder is forgotten, Send warns about mistakes

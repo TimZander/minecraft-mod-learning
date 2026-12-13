@@ -36,13 +36,11 @@ async function names(dir) {
   return out;
 }
 
-// The folder he picked may be the profile folder (it holds mods/ or kubejs/) or kubejs/ itself.
+// Only a CurseForge profile folder is accepted: it always has a mods folder inside. That
+// refuses kubejs/ itself and a folder "Extract All" made from a lesson's zip.
 // Returns the folder the lesson paths ("kubejs/...") are written under, or null.
 export async function profileRoot(dir) {
-  if (dir.name === 'kubejs') return { dir, kubejsItself: true };
-  const inside = await names(dir);
-  if (inside.includes('kubejs') || inside.includes('mods')) return { dir, kubejsItself: false };
-  return null;
+  return (await names(dir)).includes('mods') ? { dir } : null;
 }
 
 async function allowed(handle) {
@@ -53,15 +51,20 @@ async function allowed(handle) {
 }
 
 // Asks for the folder when none is saved (or `choose` is set). Returns the root or a reason.
+// A saved folder that can't be used any more is forgotten, so the next press asks again.
 export async function getFolder(choose) {
   let handle = choose ? undefined : await savedFolder();
-  if (handle && !(await allowed(handle))) return { reason: 'denied' };
-  if (!handle) {
-    try {
-      handle = await window.showDirectoryPicker({ id: 'mml-game', mode: 'readwrite' });
-    } catch (e) {
-      return { reason: 'cancelled' };
-    }
+  if (handle) {
+    if (!(await allowed(handle))) return { reason: 'denied' };
+    let root = null;
+    try { root = await profileRoot(handle); } catch (e) { root = null; }
+    if (!root) { await forgetFolder(); return { reason: 'saved-unusable', name: handle.name }; }
+    return { root, name: handle.name };
+  }
+  try {
+    handle = await window.showDirectoryPicker({ id: 'mml-game', mode: 'readwrite' });
+  } catch (e) {
+    return { reason: 'cancelled' };
   }
   const root = await profileRoot(handle);
   if (!root) return { reason: 'not-profile', name: handle.name };
@@ -74,8 +77,7 @@ export async function getFolder(choose) {
 export async function writeFiles(root, files) {
   const written = [];
   for (const f of files) {
-    let parts = f.path.split('/');
-    if (root.kubejsItself) parts = parts.slice(1);
+    const parts = f.path.split('/');
     let dir = root.dir;
     for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
     const fh = await dir.getFileHandle(parts[parts.length - 1], { create: true });

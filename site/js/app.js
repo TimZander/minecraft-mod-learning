@@ -8,7 +8,7 @@ import { makeZip } from './zip.js';
 import { makeShareData, readShareData } from './share.js';
 import { TEXTURE_CHOICES, paintingFiles, shareTextures } from './painter-core.js';
 import { createPainter } from './painter.js';
-import { canSend, getFolder, savedFolder, writeFiles, nextStep } from './send.js';
+import { canSend, getFolder, savedFolder, forgetFolder, writeFiles, nextStep } from './send.js';
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -338,18 +338,27 @@ function sendControls(getFiles) {
     }
     const got = await getFolder(choose);
     if (got.reason === 'cancelled') return;
-    if (got.reason === 'denied') { say('note', 'The browser did not allow it. Press Send to game again and choose Allow.'); return; }
-    if (got.reason === 'not-profile') {
-      say('note', 'The folder "' + got.name + '" is not a Minecraft profile folder: it has no mods or kubejs folder inside. Press Send to game and pick the folder CurseForge opens.');
-      return;
+    const offerChange = () => {
+      const change = el('button', 'link', 'Use a different folder');
+      change.type = 'button';
+      change.addEventListener('click', () => send(true));
+      out.appendChild(change);
+    };
+    const pickHint = ' Press Send to game and pick the folder CurseForge opens (three dots next to Play, then Open Folder).';
+    if (got.reason === 'denied') say('note', 'The browser did not allow it. Press Send to game again and choose Allow.');
+    else if (got.reason === 'not-profile') say('note', 'The folder "' + got.name + '" is not a Minecraft profile folder: it has no mods folder inside.' + pickHint);
+    else if (got.reason === 'saved-unusable') say('note', 'The folder you picked before ("' + got.name + '") can\'t be used any more. Maybe the profile was deleted or moved.' + pickHint);
+    else {
+      try {
+        const written = await writeFiles(got.root, files);
+        say('sent', 'Sent to your game (' + got.name + '): ' + written.map((x) => x.split('/').pop()).join(', ') + '.');
+        say(null, nextStep(written));
+      } catch (e) {
+        await forgetFolder();
+        say('note', 'The files couldn\'t be written to "' + got.name + '". Maybe the profile was deleted or moved.' + pickHint);
+      }
     }
-    const written = await writeFiles(got.root, files);
-    say('sent', 'Sent to your game (' + got.name + '): ' + written.map((x) => x.split('/').pop()).join(', ') + '.');
-    say(null, nextStep(written));
-    const change = el('button', 'link', 'Use a different folder');
-    change.type = 'button';
-    change.addEventListener('click', () => send(true));
-    out.appendChild(change);
+    offerChange();
   };
   btn.addEventListener('click', () => send(false));
   return { btn, out };
