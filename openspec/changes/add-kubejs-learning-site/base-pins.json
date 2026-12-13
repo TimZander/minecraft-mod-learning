@@ -4,6 +4,7 @@
     "lessons": {
       "Lessons come in a fixed order": null,
       "The first lessons": null,
+      "Lesson 1 starts from the test mod": null,
       "Each lesson has the same parts": null,
       "Each challenge has one hint": null,
       "Ideas are tied to Scratch": null,
@@ -29,7 +30,9 @@
       "Setup guide explains the kubejs folder": null,
       "Setup guide explains how to load changed scripts": null,
       "Setup guide shows how to read script errors": null,
-      "Setup guide shows how to put a download in place": null
+      "Setup guide shows how to put a download in place": null,
+      "Setup guide links to the software it needs": null,
+      "Setup guide has a test mod that already works": null
     },
     "share-links": {
       "A lesson's work can be shared as a link": null,

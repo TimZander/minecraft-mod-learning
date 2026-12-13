@@ -74,3 +74,31 @@ replace files. Each lesson's in-game steps SHALL link to these steps.
 - **WHEN** the learner follows the steps with lesson 1's zip
 - **THEN** the steps end with `kubejs/server_scripts/` in the profile folder holding lesson 1's
   script, not a new folder named after the zip
+
+### Requirement: Setup guide links to the software it needs
+
+The setup guide's first section SHALL link to each thing the learner must get before the
+lessons: the CurseForge app's download page, the page to buy Minecraft Java Edition, and
+KubeJS's page on CurseForge. The links SHALL be plain links that the learner clicks; the page
+SHALL request nothing from those sites by itself.
+
+#### Scenario: Getting the software
+
+- **WHEN** the learner reads the guide's first section
+- **THEN** it has a link to download the CurseForge app, a link to buy Minecraft Java Edition,
+  and a link to KubeJS on CurseForge
+
+### Requirement: Setup guide has a test mod that already works
+
+The setup guide SHALL offer, after the steps for putting a download in place, a ready-made
+test mod he downloads without writing code: `kubejs/server_scripts/lesson1_hello.js`, which
+sends "Hello! Your mods are working." when a player joins. The guide SHALL say what he should
+see when it works, and point to the errors section if he doesn't. The test mod uses lesson 1's
+file name, so lesson 1's download replaces it.
+
+#### Scenario: Trying the test mod
+
+- **WHEN** the learner presses the test mod's download button on the setup guide
+- **THEN** he gets a zip holding only `kubejs/server_scripts/lesson1_hello.js`, whose code sends
+  "Hello! Your mods are working." when a player joins, and the guide's next steps say to put it
+  in place, join the test world and look for that message in the chat

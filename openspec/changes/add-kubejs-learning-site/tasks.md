@@ -39,3 +39,10 @@
 - [x] 4.1a `/security-review` and an attack test on share links (they carry untrusted code)
 - [ ] 4.2 UAT: each lesson's download works in Minecraft 1.21.1 + NeoForge + KubeJS
 - [ ] 4.3 UAT: the learner can follow the setup guide and lesson 1 alone
+
+## 5. Owner additions (2026-12-13)
+
+- [ ] 5.1 Setup guide links to the CurseForge app, Minecraft Java Edition and KubeJS
+- [ ] 5.2 Setup guide's test mod (a hello that already works), downloaded from the guide
+- [ ] 5.3 Lesson 1 starts from the test mod and asks him to change it
+- [ ] 5.4 Conformance review of section 5

@@ -33,6 +33,18 @@ message), 2 "Your own recipe" (a crafting recipe), 3 "Make an item" (an item wit
 - **THEN** the seven lessons appear with these titles in this order: "Say hello", "Your own
   recipe", "Make an item", "Magic wand", "Item rain", "Mob drops", "Repaint Minecraft"
 
+### Requirement: Lesson 1 starts from the test mod
+
+Lesson 1's starter code SHALL be exactly the setup guide's test mod, and its steps SHALL ask the
+learner first to change the words in the message to his own and see them in the game. Its
+challenge SHALL ask him to make the message include his Minecraft name.
+
+#### Scenario: Opening lesson 1
+
+- **WHEN** the learner opens lesson 1 for the first time
+- **THEN** the code box holds the same code as the setup guide's test mod, and the first step
+  says to change the words between the quote marks
+
 ### Requirement: Each lesson has the same parts
 
 Each lesson SHALL have, in order: a goal of one sentence, the new programming ideas it teaches
