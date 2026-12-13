@@ -48,3 +48,4 @@
 - [ ] 5.4 Conformance review of section 5
 - [x] 5.5 Send to game on every lesson and the test mod (Chrome and Edge; others keep Download)
 - [x] 5.6 Setup guide and lesson steps say to press Send to game, or Download and unzip
+- [ ] 5.7 Conformance fixes: Send needs a `mods` folder, a failing saved folder is forgotten, Send warns about mistakes

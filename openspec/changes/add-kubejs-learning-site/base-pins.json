@@ -22,7 +22,9 @@
       "Code KubeJS can't run is flagged": null,
       "Download gives files in the right folders": null,
       "Send to game writes the files into the profile folder": null,
+      "Send to game warns about syntax mistakes": null,
       "Send to game refuses a folder that isn't a profile": null,
+      "A remembered folder that fails is forgotten": null,
       "The next step names how to load the files": null,
       "Downloaded code is the code in the box": null,
       "Download works without a server": null

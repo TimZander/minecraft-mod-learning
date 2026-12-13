@@ -135,16 +135,45 @@ Download works as before.
 - **WHEN** the lesson page is opened in a browser that can't write to a picked folder
 - **THEN** there is no "Send to game" button and "Download" is there
 
+### Requirement: Send to game warns about syntax mistakes
+
+Like Download, "Send to game" SHALL warn about a syntax mistake before writing, and still send
+if he chooses.
+
+#### Scenario: Sending with a syntax mistake
+
+- **WHEN** the learner presses "Send to game" while the code has a syntax error
+- **THEN** the page warns him about the mistake, writes nothing if he cancels, and sends if he
+  chooses to
+
 ### Requirement: Send to game refuses a folder that isn't a profile
 
-"Send to game" SHALL write nothing to a folder that holds neither a `mods` nor a `kubejs`
-folder and isn't itself named `kubejs`, and SHALL say it isn't a Minecraft profile folder.
-Picking a folder named `kubejs` SHALL write the files inside it.
+"Send to game" SHALL write nothing to a folder that has no `mods` folder inside (every
+CurseForge profile folder has one), and SHALL say it isn't a Minecraft profile folder and to
+pick the folder CurseForge's Open Folder opens. This refuses the `kubejs` folder itself and a
+folder that "Extract All" made from a lesson's zip.
 
 #### Scenario: Wrong folder
 
 - **WHEN** the learner picks his Downloads folder
-- **THEN** nothing is written and the page says it isn't a Minecraft profile folder
+- **THEN** nothing is written in it and the page says it isn't a Minecraft profile folder
+
+#### Scenario: Folder made by Extract All
+
+- **WHEN** the learner picks `lesson1-say-hello`, a folder holding only a `kubejs` folder
+- **THEN** nothing is written in it and the page says to pick the folder CurseForge opens
+
+### Requirement: A remembered folder that fails is forgotten
+
+When the remembered folder can't be used (it is gone, can't be read or written, or has no
+`mods` folder any more), "Send to game" SHALL say so, forget it, and ask for the folder again
+on the next press. A send SHALL never end without a message. After every send result, the page
+SHALL offer "Use a different folder", which asks for the folder again.
+
+#### Scenario: Profile deleted
+
+- **WHEN** the learner deleted and remade his CurseForge profile, then presses "Send to game"
+- **THEN** the page says the saved folder can't be used, and the next press asks for the folder
 
 ### Requirement: The next step names how to load the files
 
