@@ -48,5 +48,5 @@ jobs:
           node-version: '22'
       - run: |
           npm install --no-save --ignore-scripts playwright@1.63.0
-          npx playwright install --with-deps --no-shell chromium
+          npx playwright install --with-deps chromium
       - run: node tests/browser/smoke.mjs

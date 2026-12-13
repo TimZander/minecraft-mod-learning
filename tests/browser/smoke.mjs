@@ -28,9 +28,8 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + server.address().port + '/';
 const host = new URL(base).host;
 
-// Full Chromium, not the headless shell: the shell crashes when a page reads a saved folder
-// handle back from IndexedDB, and learners run full Chrome or Edge.
-const browser = await chromium.launch({ channel: 'chromium' });
+// BENCH_BROWSER=<path> runs the bench on another Chromium build.
+const browser = await chromium.launch(process.env.BENCH_BROWSER ? { executablePath: process.env.BENCH_BROWSER } : {});
 const results = [];
 const check = async (name, fn) => {
   try { await fn(); results.push('ok   ' + name); } catch (e) { results.push('FAIL ' + name + ': ' + e.message.split('\n')[0]); }
@@ -471,42 +470,82 @@ await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host 
   await ctx.close();
 });
 
-// Send to game (ADR 0016): the folder picker is replaced by a folder in the browser's private
-// storage, which has the same handle API.
-// Each page's picker returns the private-storage folder named by window.__pick.
+// Send to game (ADR 0016): the folder picker is replaced by a fake folder tree kept in
+// localStorage, with the same handle methods the site uses. The browser's own private storage
+// would be closer, but Chromium in CI crashes when a page reads one of its handles back from
+// IndexedDB, so a fake handle is saved there as a marker string and turned back into a handle
+// when read. Each page's picker returns the folder named by window.__pick.
 const STUB = () => {
+  const K = 'fakefs:';
+  const dirKey = (p) => K + 'd:' + p;
+  const fileKey = (p) => K + 'f:' + p;
+  const isDir = (p) => localStorage.getItem(dirKey(p)) !== null;
+  const mkdir = (p) => {
+    const parts = p.split('/');
+    for (let i = 1; i <= parts.length; i++) localStorage.setItem(dirKey(parts.slice(0, i).join('/')), '1');
+  };
+  const children = (p) => {
+    const out = new Map();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      for (const [pre, kind] of [[K + 'd:', 'directory'], [K + 'f:', 'file']]) {
+        if (k.startsWith(pre + p + '/')) {
+          const rest = k.slice((pre + p + '/').length);
+          if (!rest.includes('/')) out.set(rest, kind);
+        }
+      }
+    }
+    return out;
+  };
+  const enc = (d) => (typeof d === 'string' ? 's:' + d : 'b:' + Array.from(d).join(','));
+  function dir(p) {
+    return {
+      kind: 'directory',
+      name: p.split('/').pop(),
+      __fake: p,
+      async *entries() {
+        if (!isDir(p)) throw new DOMException('gone', 'NotFoundError');
+        for (const [n, kind] of children(p)) yield [n, kind === 'directory' ? dir(p + '/' + n) : { kind: 'file', name: n }];
+      },
+      async getDirectoryHandle(n, o) {
+        if (!isDir(p)) throw new DOMException('gone', 'NotFoundError');
+        const c = p + '/' + n;
+        if (!isDir(c)) { if (!o || !o.create) throw new DOMException('no', 'NotFoundError'); mkdir(c); }
+        return dir(c);
+      },
+      async getFileHandle(n) {
+        if (!isDir(p)) throw new DOMException('gone', 'NotFoundError');
+        const c = p + '/' + n;
+        return { kind: 'file', name: n, createWritable: async () => ({ write: async (d) => { localStorage.setItem(fileKey(c), enc(d)); }, close: async () => {} }) };
+      },
+    };
+  }
   window.showDirectoryPicker = async () => {
     if (window.__pick === 'cancel') throw new DOMException('aborted', 'AbortError');
-    const opfs = await navigator.storage.getDirectory();
-    let d = opfs;
-    for (const p of window.__pick.split('/')) d = await d.getDirectoryHandle(p, { create: true });
-    return d;
+    mkdir(window.__pick);
+    return dir(window.__pick);
+  };
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (v, k) { return put.call(this, v && v.__fake ? 'fakefs:' + v.__fake : v, k); };
+  const get = IDBObjectStore.prototype.get;
+  const result = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'result').get;
+  IDBObjectStore.prototype.get = function (k) {
+    const req = get.call(this, k);
+    Object.defineProperty(req, 'result', { get() { const v = result.call(req); return typeof v === 'string' && v.startsWith('fakefs:') ? dir(v.slice(7)) : v; } });
+    return req;
+  };
+  window.__mkdirs = async (...paths) => { for (const p of paths) mkdir(p); };
+  window.__rmdir = async (p) => {
+    for (const k of Object.keys(localStorage)) if (k === dirKey(p) || k.startsWith(dirKey(p) + '/') || k.startsWith(fileKey(p) + '/')) localStorage.removeItem(k);
   };
   window.__read = async (p) => {
-    let d = await navigator.storage.getDirectory();
-    const parts = p.split('/');
-    for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x);
-    const f = await (await d.getFileHandle(parts[parts.length - 1])).getFile();
-    return f.name.endsWith('.png') ? f.size : await f.text();
+    const v = localStorage.getItem(fileKey(p));
+    if (v === null) throw new Error('no file ' + p);
+    return v.startsWith('s:') ? v.slice(2) : v.slice(2).split(',').length;
   };
-  // Every file path under a private-storage folder, to show what was (not) written.
   window.__list = async (p) => {
-    let d = await navigator.storage.getDirectory();
-    for (const x of p.split('/')) d = await d.getDirectoryHandle(x, { create: true });
-    const out = [];
-    const walk = async (dir, pre) => {
-      for await (const [name, h] of dir.entries()) {
-        if (h.kind === 'directory') await walk(h, pre + name + '/'); else out.push(pre + name);
-      }
-    };
-    await walk(d, '');
-    return out.sort();
-  };
-  window.__mkdirs = async (...paths) => {
-    for (const p of paths) {
-      let d = await navigator.storage.getDirectory();
-      for (const x of p.split('/')) d = await d.getDirectoryHandle(x, { create: true });
-    }
+    const pre = fileKey(p) + '/';
+    return Object.keys(localStorage).filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)).sort();
   };
 };
 
@@ -553,11 +592,8 @@ await check('send: a folder made by Extract All, or kubejs itself, is refused an
 
 await check('send: lesson 1 writes its script into a profile folder and says /reload', async () => {
   const page = await sendPage(ctx, 1);
-  await page.evaluate(async () => {
-    window.__pick = 'Instances/Lessons';
-    let d = await navigator.storage.getDirectory();
-    for (const p of ['Instances', 'Lessons', 'mods']) d = await d.getDirectoryHandle(p, { create: true });
-  });
+  await page.evaluate(() => window.__mkdirs('Instances/Lessons/mods'));
+  await page.evaluate(() => { window.__pick = 'Instances/Lessons'; });
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Lessons): lesson1_hello.js.').waitFor();
   await page.locator('.send-out').getByText('type /reload').waitFor();
@@ -631,7 +667,7 @@ await check('send: a saved folder that is gone is reported and forgotten; the ne
   await page.evaluate(() => { window.__pick = 'Gone'; });
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Gone)').waitFor();
-  await page.evaluate(async () => (await navigator.storage.getDirectory()).removeEntry('Gone', { recursive: true }));
+  await page.evaluate(() => window.__rmdir('Gone'));
   await page.evaluate(() => { window.__pick = 'New'; });
   const before = page.seen.length;
   await sendBtn(page).click();
@@ -667,11 +703,8 @@ await check('send: the setup guide sends the test mod, and lesson 1 then reuses 
   const c4 = await browser.newContext();
   await c4.addInitScript(STUB);
   const page = await sendPage(c4, 'setup');
-  await page.evaluate(async () => {
-    window.__pick = 'P';
-    let d = await navigator.storage.getDirectory();
-    for (const p of ['P', 'mods']) d = await d.getDirectoryHandle(p, { create: true });
-  });
+  await page.evaluate(() => window.__mkdirs('P/mods'));
+  await page.evaluate(() => { window.__pick = 'P'; });
   await sendBtn(page).click();
   await page.getByText('Sent to your game (P): lesson1_hello.js.').waitFor();
   assert.match(await page.evaluate(() => window.__read('P/kubejs/server_scripts/lesson1_hello.js')), /Your mods are working/);
