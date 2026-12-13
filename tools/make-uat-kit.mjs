@@ -2,7 +2,7 @@
 // with the starter code (same zip writer, same lesson data), plus a lesson 7 share link that
 // carries code and a painting. Run: node tools/make-uat-kit.mjs
 import fs from 'node:fs';
-import { LESSONS } from '../site/lessons/lessons.js';
+import { LESSONS, TEST_MOD } from '../site/lessons/lessons.js';
 import { makeZip } from '../site/js/zip.js';
 import { paintingFiles } from '../site/js/painter-core.js';
 import { makeShareData } from '../site/js/share.js';
@@ -48,6 +48,7 @@ for (const L of LESSONS) {
 }
 
 const code = LESSONS[6].files.find((f) => f.editable).starter.replace("['minecraft:diamond']", "['minecraft:diamond', 'minecraft:apple']");
+fs.writeFileSync(new URL('test-mod.zip', out), makeZip([{ path: TEST_MOD.path, data: TEST_MOD.code }]));
 const share = await makeShareData({ lesson: 7, code, texture: 'item/diamond', painting: smiley });
 const link = PREVIEW + '/lessons/7.html#s=' + share.data;
 fs.writeFileSync(new URL('share-link.txt', out), link + '\n');

@@ -33,11 +33,25 @@
 // Scripts stay inside what Rhino runs: let/const, arrow functions, plain for loops, 'quoted'
 // strings joined with +; no backtick strings, classes, destructuring, ?. or async.
 
+// The setup guide's test mod: a hello that already works, so the learner can check his setup
+// before writing any code. It uses lesson 1's file name, so lesson 1's download replaces it.
+export const TEST_MOD = {
+  path: 'kubejs/server_scripts/lesson1_hello.js',
+  code: [
+    '// Your first mod! This runs every time a player joins the world.',
+    'PlayerEvents.loggedIn(event => {',
+    '  // Send a chat message to the player who joined.',
+    "  event.player.tell('Hello! Your mods are working.')",
+    '})',
+    '',
+  ].join('\n'),
+};
+
 export const LESSONS = [
   {
     n: 1,
     title: 'Say hello',
-    goal: 'Make Minecraft say hello to you by name when you join a world.',
+    goal: 'Change the test mod from the setup guide so it says your own words, then your name.',
     ideas: [
       {
         name: 'Event',
@@ -60,24 +74,17 @@ export const LESSONS = [
       {
         path: 'kubejs/server_scripts/lesson1_hello.js',
         editable: true,
-        starter: [
-          '// This runs every time a player joins the world.',
-          'PlayerEvents.loggedIn(event => {',
-          '  // Send a chat message to the player who joined.',
-          "  event.player.tell('Hello, ' + event.player.username + '!')",
-          '})',
-          '',
-        ].join('\n'),
+        starter: TEST_MOD.code,
       },
     ],
     steps: [
-      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip}',
-      'Start Minecraft from the CurseForge app and open your test world.',
-      'Look at the chat in the bottom-left corner as the world loads.',
-      'You should see "Hello, " and your Minecraft name. Already in the world? Type `/reload`, then leave the world and join it again.',
+      'This is the test mod you tried in the setup guide. Change the words between the quote marks to your own welcome, like `\'Welcome back!\'`. Keep the quote marks.',
+      'Press Download. Put the zip\'s `kubejs` folder into your profile folder: {unzip} It replaces the test mod.',
+      'Start Minecraft from the CurseForge app and open your test world. Already in it? Type `/reload`, then leave the world and join it again.',
+      'Look at the chat in the bottom-left corner. You should see your own words.',
     ],
-    challenge: 'Make the welcome two messages long: send a second message after the first one.',
-    hint: 'You can write `event.player.tell(...)` more than once. Each one sends its own message.',
+    challenge: 'Make the welcome say your Minecraft name too.',
+    hint: 'Read the idea "Joining text" again. Your name is `event.player.username`, and it goes outside the quote marks.',
   },
   {
     n: 2,

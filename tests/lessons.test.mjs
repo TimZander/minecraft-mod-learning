@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { LESSONS } from '../site/lessons/lessons.js';
+import { LESSONS, TEST_MOD } from '../site/lessons/lessons.js';
 import { checkSyntax, rhinoWarnings } from '../site/js/check.js';
 import { tokenize } from '../site/js/highlight.js';
 
@@ -94,4 +94,19 @@ test('every lesson page exists and names its lesson', () => {
     assert.match(html, new RegExp('data-lesson="' + l.n + '"'));
     assert.ok(html.includes(l.title));
   }
+});
+
+test("the setup guide's test mod is a hello server script under lesson 1's file name", () => {
+  assert.equal(TEST_MOD.path, 'kubejs/server_scripts/lesson1_hello.js');
+  assert.match(TEST_MOD.code, /PlayerEvents\.loggedIn\(event => \{/);
+  assert.match(TEST_MOD.code, /event\.player\.tell\('Hello! Your mods are working\.'\)/);
+});
+
+test('lesson 1 starts from the test mod and asks him to change it, then add his name', () => {
+  const l = LESSONS[0];
+  const file = l.files.find((f) => f.editable);
+  assert.equal(file.path, TEST_MOD.path);
+  assert.equal(file.starter, TEST_MOD.code);
+  assert.match(l.steps[0], /quote marks/);
+  assert.match(l.challenge, /name/);
 });

@@ -1,6 +1,6 @@
 // Draws the home page and the lesson pages, and wires up the editor, Download, Share, done
 // marks and the name. All text goes into the page with textContent, never as HTML.
-import { LESSONS } from '../lessons/lessons.js';
+import { LESSONS, TEST_MOD } from '../lessons/lessons.js';
 import { store } from './storage.js';
 import { createEditor } from './editor.js';
 import { checkSyntax, rhinoWarnings } from './check.js';
@@ -316,6 +316,27 @@ async function openShareLink(n, editor, painter, banners, codeKey) {
   banners.appendChild(el('p', 'note good', 'Loaded the shared version.'));
 }
 
+function saveZip(files, name) {
+  const url = URL.createObjectURL(new Blob([makeZip(files)], { type: 'application/zip' }));
+  const a = el('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function setup() {
+  const spot = document.getElementById('test-mod-download');
+  if (!spot) return;
+  const btn = el('button', 'primary', 'Download the test mod');
+  btn.type = 'button';
+  btn.addEventListener('click', () => saveZip([{ path: TEST_MOD.path, data: TEST_MOD.code }], 'test-mod.zip'));
+  spot.appendChild(btn);
+}
+
 const body = document.body;
 if (body.dataset.page === 'home') home();
+if (body.dataset.page === 'setup') setup();
 if (body.dataset.lesson) lesson(Number(body.dataset.lesson));

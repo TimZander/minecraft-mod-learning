@@ -11,7 +11,8 @@ drag the zip's `kubejs` folder onto the profile folder and choose Replace.
 
 | Lesson | Download | Do this in the game | Right looks like |
 |---|---|---|---|
-| 1 Say hello | [lesson1-say-hello.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/lesson1-say-hello.zip) | Join the test world | Chat says "Hello, " and your name |
+| Setup's test mod | [test-mod.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/test-mod.zip) | Join the test world | Chat says "Hello! Your mods are working." |
+| 1 Say hello | [lesson1-say-hello.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/lesson1-say-hello.zip) | Join the test world (it replaces the test mod) | The same message: lesson 1 starts from the test mod, and the learner changes the words |
 | 2 Your own recipe | [lesson2-your-own-recipe.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/lesson2-your-own-recipe.zip) | `/reload`, then fill a crafting table with 9 dirt | A diamond appears on the right |
 | 3 Make an item | [lesson3-make-an-item.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/lesson3-make-an-item.zip) | Restart Minecraft, open the world, `/give @s kubejs:ruby` | A red gem called "Ruby" (not purple-and-black) |
 | 4 Magic wand | [lesson4-magic-wand.zip](https://github.com/TimZander/minecraft-mod-learning/raw/add-kubejs-learning-site/docs/uat/lesson4-magic-wand.zip) | `/reload`, `/give @s minecraft:stick`, right-click at the sky, jump | "Boing!" in chat, a jump icon top right, a very high jump |

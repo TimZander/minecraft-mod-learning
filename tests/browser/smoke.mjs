@@ -49,8 +49,8 @@ const dialogs = (page, answers) => {
   page.on('dialog', async (d) => { seen.push(d.message()); const a = answers.length ? answers.shift() : false; if (a) await d.accept(); else await d.dismiss(); });
   return seen;
 };
-async function download(page) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download', exact: true }).click()]);
+async function download(page, label = 'Download') {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: label, exact: true }).click()]);
   const p = await dl.path();
   return { name: dl.suggestedFilename(), files: readZip(fs.readFileSync(p)) };
 }
@@ -140,9 +140,20 @@ await check('download: lesson 3 zip has script (as typed) and texture; lesson 1 
   assert.deepEqual(files[1].data, fs.readFileSync(path.join(root, 'lessons/assets/ruby.png')));
   await page.goto(base + 'lessons/1.html');
   const ta = page.locator('textarea.code-input');
-  await ta.fill((await ta.inputValue()).replace("'Hello, '", "'Welcome back, '"));
+  await ta.fill((await ta.inputValue()).replace("'Hello! Your mods are working.'", "'Welcome back, '"));
   const z = await download(page);
   assert.match(z.files[0].data.toString(), /Welcome back, /);
+  await ctx.close();
+});
+
+await check('setup: the test mod download holds only the working hello script', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'setup.html');
+  const { name, files } = await download(page, 'Download the test mod');
+  assert.equal(name, 'test-mod.zip');
+  assert.deepEqual(files.map((f) => f.name), ['kubejs/server_scripts/lesson1_hello.js']);
+  assert.match(files[0].data.toString(), /event\.player\.tell\('Hello! Your mods are working\.'\)/);
+  assert.deepEqual(page.errors, []);
   await ctx.close();
 });
 

@@ -42,7 +42,7 @@
 
 ## 5. Owner additions (2026-12-13)
 
-- [ ] 5.1 Setup guide links to the CurseForge app, Minecraft Java Edition and KubeJS
-- [ ] 5.2 Setup guide's test mod (a hello that already works), downloaded from the guide
-- [ ] 5.3 Lesson 1 starts from the test mod and asks him to change it
+- [x] 5.1 Setup guide links to the CurseForge app, Minecraft Java Edition and KubeJS
+- [x] 5.2 Setup guide's test mod (a hello that already works), downloaded from the guide
+- [x] 5.3 Lesson 1 starts from the test mod and asks him to change it
 - [ ] 5.4 Conformance review of section 5

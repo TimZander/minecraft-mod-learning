@@ -56,3 +56,20 @@ test('numbered unzip steps that end with the script in place, not a new folder',
 test("every lesson's in-game steps link to the unzip steps", () => {
   for (const l of LESSONS) assert.ok(l.steps.some((s) => s.includes('{unzip}')), 'lesson ' + l.n);
 });
+
+test('the first section links to the CurseForge app, Minecraft Java Edition and KubeJS', () => {
+  const first = /<section[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
+  const hrefs = [...first.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.some((h) => /^https:\/\/www\.curseforge\.com\/download\/app/.test(h)), 'CurseForge app');
+  assert.ok(hrefs.some((h) => /^https:\/\/www\.minecraft\.net\/.*java/i.test(h)), 'Minecraft Java Edition');
+  assert.ok(hrefs.some((h) => /^https:\/\/www\.curseforge\.com\/minecraft\/mc-mods\/kubejs\b/.test(h)), 'KubeJS');
+});
+
+test('a test mod that already works comes after the unzip steps, with what to see', () => {
+  assert.ok(html.indexOf('<section id="test-mod">') > html.indexOf('<section id="unzip">'), 'after unzip');
+  const s = section('test-mod');
+  assert.ok(s.includes('Hello! Your mods are working.'));
+  assert.match(html, /<section id="test-mod">[\s\S]*?href="#errors"/);
+  assert.match(html, /<section id="test-mod">[\s\S]*?id="test-mod-download"/);
+  assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
+});
