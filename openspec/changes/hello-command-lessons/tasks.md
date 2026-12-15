@@ -27,6 +27,10 @@
 - [ ] 4.1 Bench checks first, seen to fail: lesson 3 with lesson 2 not done shows the note with a link to lesson 2 and works; going on hides it, also on reopening, and doesn't ask the browser to keep data; lesson 2 done shows no note; lesson 1 never shows one; blocked storage shows none
 - [ ] 4.2 The note in `app.js`; the 4.1 checks pass
 
+## 4b. Setup guide
+
+- [ ] 4b.1 A setup-guide test first, seen to fail: the Send to game paragraph says to pick the profile folder with a grown-up the first time; then the wording in `setup.html`
+
 ## 5. Finish
 
 - [ ] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
