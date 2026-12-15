@@ -25,7 +25,8 @@ what lesson 1 taught. Its challenge SHALL ask for a second command.
 
 Lesson 3, "A list of messages", SHALL start from lesson 2's `/hello` command with a list of at
 least three messages added, so each `/hello` says the next message in the list and, after the
-last one, starts again from the first.
+last one, starts again from the first. Lesson 3 SHALL explain how many items a list has
+(`.length`), which lesson 4 uses.
 
 #### Scenario: Four hellos
 
@@ -40,9 +41,10 @@ Lesson 4, "A surprise message", SHALL start from lesson 3's list of messages, wi
 
 #### Scenario: Many hellos
 
-- **WHEN** the learner sends lesson 4's starter code, types `/reload`, and types `/hello` many
+- **WHEN** the learner sends lesson 4's starter code, types `/reload`, and types `/hello` 20
   times
-- **THEN** each time the chat shows one of the list's messages, not always in the same order
+- **THEN** each time the chat shows one of the list's messages, and at least two different
+  messages appear
 
 ### Requirement: Starter code doesn't answer earlier challenges
 
@@ -55,16 +57,31 @@ opening a later lesson doesn't give an earlier challenge away.
   Minecraft name to the welcome)
 - **THEN** none of their starter code shows how to get the player's name
 
+#### Scenario: Later lessons too
+
+- **WHEN** the learner opens lesson 10 before doing lesson 5's challenge (a golden apple recipe)
+- **THEN** lesson 10's starter code doesn't make that recipe
+
 #### Scenario: The second command stays a challenge
 
 - **WHEN** the learner opens lesson 3 or 4 before doing lesson 2's challenge
 - **THEN** their starter code makes no command but `/hello`
 
+### Requirement: Each idea is taught once
+
+No lesson's idea SHALL have the same name as an idea an earlier lesson teaches. Where a lesson
+uses an idea an earlier lesson taught, its explanation SHALL say so rather than teach it again.
+
+#### Scenario: Random numbers
+
+- **WHEN** the learner reaches lesson 9, "Mob drops", which uses `Math.random()`
+- **THEN** its ideas don't include random numbers, which lesson 4 taught
+
 ### Requirement: Explore more is extra credit
 
 Lessons 1 to 4 SHALL each end with an "Explore more" part, after the challenge and marked as
-extra credit. It SHALL name one thing the lesson used, list a few more things to try with it,
-and link to where to read more. No lesson SHALL need anything only an Explore more part shows.
+extra credit. It SHALL name one thing the lesson used, give at least one more thing to try with
+it, and link to where to read more. No lesson SHALL need anything only an Explore more part shows.
 
 #### Scenario: What else does the player have?
 

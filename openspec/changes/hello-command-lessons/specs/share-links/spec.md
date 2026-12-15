@@ -5,19 +5,25 @@
 ### Requirement: Links made before the renumbering follow their lesson
 
 A share link or review link made before lessons 2–7 became lessons 5–10 SHALL be read with its
-lessons' new numbers. A lesson share link opened on the page its lesson used to have SHALL say
-which lesson it is for now, link to that lesson with the shared work, and change nothing.
+lessons' new numbers; one naming a lesson over 7 SHALL be refused as broken. Opened on the page
+its lesson used to have, a lesson share link is for another lesson and fails safely, and the
+page SHALL also say which lesson it is for now and link there with the shared work.
 
 #### Scenario: An old wand link
 
 - **WHEN** someone opens, on lesson 4's page, a share link made when "Magic wand" was lesson 4
-- **THEN** the page says the link is for lesson 7 now, links to lesson 7 with the shared code,
-  and lesson 4's code is unchanged
+- **THEN** the page says the link didn't work here because it is for lesson 7 now, links to
+  lesson 7 with the shared code, and lesson 4's code is unchanged
 
 #### Scenario: Following it
 
 - **WHEN** someone follows that link to lesson 7 and agrees to load it
 - **THEN** lesson 7's editor shows the shared wand code
+
+#### Scenario: An old link naming lesson 8
+
+- **WHEN** someone opens a link made with the old numbers that names lesson 8
+- **THEN** the page says the link didn't work
 
 #### Scenario: An old review link
 

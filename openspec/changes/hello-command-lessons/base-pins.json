@@ -6,6 +6,7 @@
       "Lesson 3 says the next message each time": null,
       "Lesson 4 picks a message at random": null,
       "Starter code doesn't answer earlier challenges": null,
+      "Each idea is taught once": null,
       "Explore more is extra credit": null,
       "Skipping ahead is his choice": null,
       "Saved work follows its lesson": null,
@@ -25,6 +26,7 @@
     },
     "work-backup": {
       "Backups made before the renumbering load into the right lessons": null,
+      "Housekeeping doesn't ask the browser": null,
       "The site asks the browser to keep its data": "605c287531ecf5210d2f2e2a4538a002d8cdd836a2ade120de681725f9ffd4ab"
     }
   }

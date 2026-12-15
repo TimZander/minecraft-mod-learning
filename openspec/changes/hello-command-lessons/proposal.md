@@ -17,17 +17,19 @@ world and joins again.
   - **4 "A surprise message":** `/hello` picks a message at random.
 - The current lessons 2–7 become lessons 5–10, unchanged. His saved code, done marks, share
   links, review links and backups follow their lesson to its new number.
-- Each lesson gets an optional **"Explore more"** part after the challenge, which points to the
-  reference for something the lesson used and suggests one small thing to try. No later lesson
-  needs it.
+- Lessons 1–4 get an optional **"Explore more"** part after the challenge, which points to the
+  reference for something the lesson used and suggests something more to try. No later lesson
+  needs it. Lessons 5–10 can get one in a later change.
+- Each idea is taught once: lessons 8, 9 and 10 (today's 5, 6 and 7) get new idea cards where
+  lessons 3 and 4 now teach their old ones first. Their code, steps and challenges stay.
 - A lesson's starter code never shows the answer to an earlier lesson's challenge.
 - Opening a lesson before the one before it is marked done shows a gentle nudge to finish that
   one first, with a link to go on anyway. Nothing is locked.
 
 ## Out of scope
 
-- Rewriting the content of lessons 5–10 (today's 2–7), beyond their numbers and any Explore
-  more part.
+- Rewriting lessons 5–10 (today's 2–7) beyond their numbers and the idea cards of lessons 8–10.
+- Explore more for lessons 5–10.
 - Locking lessons (the owner chose a nudge).
 
 ## Capabilities

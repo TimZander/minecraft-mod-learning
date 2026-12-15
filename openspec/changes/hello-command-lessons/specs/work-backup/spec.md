@@ -5,7 +5,8 @@
 ### Requirement: Backups made before the renumbering load into the right lessons
 
 A backup made before lessons 2–7 became lessons 5–10 SHALL load each lesson's code and done mark
-into that lesson's new number.
+into that lesson's new number. Such a backup naming a lesson over 7 SHALL be refused like any
+other bad backup.
 
 #### Scenario: An old backup
 
@@ -13,6 +14,17 @@ into that lesson's new number.
   done
 - **THEN** lesson 5, "Your own recipe", has his recipe and shows as done, and lesson 2 has its
   starter code
+
+### Requirement: Housekeeping doesn't ask the browser
+
+Moving saved work to its lesson's new number, or going on past a lesson's "finish the one
+before first" note, SHALL NOT ask the browser to keep the site's data.
+
+#### Scenario: Opening the site after the change
+
+- **WHEN** the learner opens the site for the first time after the change, with old work saved,
+  and doesn't edit anything
+- **THEN** his work is moved and the site doesn't ask the browser to keep its data
 
 ## MODIFIED Requirements
 

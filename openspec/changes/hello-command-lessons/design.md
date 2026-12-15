@@ -35,7 +35,8 @@ renumbering.
   command list to every player afterwards (MinecraftServer.java.patch 230: "Fix newly
   added/modified commands not being sent to the client when commands reload"). The vanilla call
   from `sendPlayerPermissionLevel` to `sendCommands` couldn't be read here, so this is about
-  90% sure. The owner's check in the game settles it (task 6.2).
+  90% sure. The owner's check in the game settles it (task 6.2). If it fails, lessons 2–4's
+  steps and the next-step text go back to "leave the world and join again", through a spec fix.
 - **The three lessons, drafted.** Each new idea is shown next to its Scratch block.
   - **2 "Your own command".** Idea: *Command* (Scratch "when [space] key pressed": something
     you do that starts the code). Starter:
@@ -47,7 +48,8 @@ renumbering.
     and *Variable* (Scratch "change [my variable] by (1)"). Starter: a top-level
     `let messages = ['…', '…', '…']` and `let next = 0`; `/hello` tells `messages[next]`,
     adds 1 to `next`, and an `if` with a comment ("like Scratch's if-then block") sets it back
-    to 0 after the last message. Challenge: "Make `/hello` also say how many times you have
+    to 0 after the last message. The explanation teaches `messages.length` (how many items),
+    which lesson 4 needs. Challenge: "Make `/hello` also say how many times you have
     typed it." Hint: make a second variable that only counts up, and join it to your words with
     `+`, like your name in lesson 1.
   - **4 "A surprise message".** Ideas: *Random number* (Scratch "pick random (1) to (10)") and
@@ -63,37 +65,60 @@ renumbering.
 - **Lessons 2–4 share `kubejs/server_scripts/lesson2_hello.js`.** If each lesson had its own
   file, two would register `/hello` and the last one loaded would win. With one file, sending
   lesson 3 replaces lesson 2's command, as the learner expects.
-- **Lessons 9 and 10 get new idea cards.** "Mob drops" (now 9) taught *Random numbers*, and
-  "Repaint Minecraft" (now 10) taught *List* and *Length, and counting from 0*. Lessons 3 and 4
-  teach those first now. Lesson 9's ideas become *If* (kept) and *Comparing numbers* (Scratch
-  "( ) < ( )"). Lesson 10's become *Going through a list* (a loop over a list's length; Scratch
-  "repeat (length of [list])"). Their code, steps and challenges don't change.
-- **Starter code is checked against earlier challenges.** Each lesson's data names the text its
-  challenge's answer would add (lesson 1: `username`; lesson 2: a second
-  `basicPublicCommand`; lesson 3: a counting variable joined into the message; lesson 4:
-  `roll`), and a unit test checks that no later lesson's starter holds it. The conformance
-  review reads the starters too, since such markers can miss an answer written another way.
+- **Lessons 8, 9 and 10 get new idea cards** ("Each idea is taught once"). Lesson 3 now teaches
+  *List* (with counting from 0 and `.length`) and *Variable*; lesson 4 *Random number*.
+  - Lesson 8 "Item rain" keeps *Loop*; *Counting variable* becomes *The loop's counter* (the
+    `i` a `for` loop counts with; the text says variables came in lesson 3).
+  - Lesson 9 "Mob drops" keeps *If* (lesson 3 uses an `if` only in a commented line);
+    *Random numbers* becomes *Comparing numbers* (Scratch "( ) < ( )"), and the explanation
+    says `Math.random()` came in lesson 4.
+  - Lesson 10 "Repaint Minecraft" has one idea, *Going through a list* (a loop over a list's
+    length; Scratch "repeat (length of [list])"); the explanation says lists came in lesson 3.
+
+  Their code, steps and challenges don't change. A unit test checks no idea name repeats.
+- **Starter code is checked against earlier challenges.** Each lesson's data has a pattern its
+  challenge's answer would have to match, and a unit test checks that no later lesson's
+  starter matches it: 1 `username`; 2 `basicPublicCommand\('(?!hello')` (a second
+  command); 3 `tell\([^)]*\+` (text joined into the message); 4 `'roll'`; 5 `golden_apple`;
+  6 `sapphire`; 7 `minecraft:speed`; 8 `< *30`; 9 `creeper|cake`; 10 has no later lesson. The
+  conformance review reads the starters too, since a pattern can miss an answer written
+  another way.
+- **Lessons 2–4 are run, not only read.** A unit test runs each starter with a stand-in for
+  `ServerEvents.basicPublicCommand` and a player whose `tell` records the message: lesson 2
+  says its message, lesson 3 says the three messages then the first again, lesson 4 says only
+  messages from its list and at least two different ones in 20 runs. This checks the
+  JavaScript, not Rhino; Rhino supports every feature they use (Parser.java, NativeMath.java,
+  NativeArray.java), and lesson 2 is checked in the game (task 6.2).
 - **"Explore more", lessons 1–4.** Shown last, headed "Explore more (extra credit)". Lesson 1
   lists other things on `event.player`, each checked in the source: `health`, `x`, `y`, `z`,
   `foodLevel`, `xpLevel`, `creative` (core/PlayerKJS.java, LivingEntityKJS.java, vanilla
   getters, which Rhino reads as properties), with a line to try:
   `event.player.tell('Your health is ' + event.player.health)`. Lesson 2: `event.input`,
-  the words typed after `/hello`. Lesson 3: other things a list has (`messages.length`,
-  `messages.push('…')`). Lesson 4: `Math.round` and `Math.max`. Each links to where to read
+  the words typed after `/hello` (try `/hello pizza`). Lesson 3: other things a list can do
+  (`messages.push('…')` adds one at the end, `messages.indexOf('…')` finds one). Lesson 4: `Math.round` and `Math.max`. Each links to where to read
   more (open question 1).
 - **The nudge.** A note at the top of lesson `n` when `mml:done:<n-1>` isn't `'1'` and
   `mml:skip:<n>` isn't set: "Lesson N−1 comes first. Each lesson builds on the one before. Go to
   lesson N−1, or go on anyway." Going on sets `mml:skip:<n>` and hides the note. Skip marks
-  aren't work, so backups leave them out.
+  aren't work, so backups leave them out, and writing one doesn't ask the browser to keep the
+  site's data (`storage.js` skips `mml:skip:` and `mml:numbering` keys, and the move writes
+  without asking).
 - **Renumbering saved work: a marker, moved once.** On every page, before anything reads
   storage, `app.js` checks `mml:numbering`. Missing means saved work may use the old numbers:
-  `mml:code:<n>` and `mml:done:<n>` for n = 7 down to 2 move to n + 3 (top down, so nothing is
-  overwritten), and then `mml:numbering` is set to `'2'`. A new browser has nothing to move and
-  just gets the marker. Paintings are keyed by texture and don't move.
+  first the values of `mml:code:<n>` and `mml:done:<n>` for n = 2–7 are saved as one JSON
+  record, `mml:numbering-move`; then keys 2–10 are rewritten from that record (old n to
+  n + 3, the old 2–4 removed); then `mml:numbering` is set to `'2'` and the record removed. If
+  a page finds the record, a move was cut short, and it rewrites from the record again, so
+  running it twice gives the same result. A new browser has nothing to move and just gets the
+  marker. Paintings are keyed by texture and don't move. A page of the old site left open in a
+  tab during the deploy would still save the recipe as `mml:code:2` (now lesson 2); accepted,
+  since the learner has done lesson 1 only.
 - **Links and backups get version 2.** New share links, review links and backups are written
-  with `v: 2`. Version 1 is read with lessons 2–7 moved to 5–10. A version-1 lesson share link
-  opened on its old page number (now another lesson) shows a note linking to its lesson's new
-  page with the same data, which that page reads correctly. Rejected: refusing old links and
+  with `v: 2`. Version 1 is read with lessons 2–7 moved to 5–10; a version-1 lesson over 7 is
+  refused, since the old site had seven. A version-1 lesson share link
+  opened on its old page number is for another lesson, so it fails safely as before (editor
+  unchanged, data removed from the address bar, no trust note), and the note also links to its
+  lesson's new page with the same data, which that page reads correctly. Rejected: refusing old links and
   backups, which would lose work the owner's son made before the change.
 - **OpenSpec keeps scenario titles.** OpenSpec 1.14.1 refuses a MODIFIED block that renames a
   scenario, so "Lesson 2 recipe", "Lesson 3 download" and "Lesson 7 send" keep their titles,
