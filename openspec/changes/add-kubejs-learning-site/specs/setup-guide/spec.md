@@ -8,8 +8,10 @@ and show him where his scripts go and how to reload them.
 ### Requirement: Setup guide names the game setup
 
 The site SHALL have a setup guide page that names the exact game setup the lessons are written
-for: Minecraft Java 1.21.1, the NeoForge loader for 1.21.1 (21.1), and KubeJS 2101.7, and tells
-him to pick a KubeJS file whose version starts with 2101.7.
+for: Minecraft Java 1.21.1, the NeoForge loader for 1.21.1 (21.1), and KubeJS 2101.7. It SHALL
+tell him to add KubeJS with the app's Install button, which picks the file for his profile, and
+then to check that the installed KubeJS's version starts with 2101.7; he never picks a file
+from a list.
 
 #### Scenario: Versions are stated
 
