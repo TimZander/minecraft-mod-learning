@@ -1,7 +1,7 @@
 // The backup file (work-backup): all of the learner's saved work as one JSON file, and loading
 // it back. A backup file is untrusted: it is checked in full before anything is written, and
 // code and the name are only ever stored as text.
-// File: { kind: 'mod-lessons-backup', v: 1, code: { "<n>": text }, done: [n], paintings:
+// File: { kind: 'mod-lessons-backup', v: 2 (1: before lessons 2-7 became 5-10), code: { "<n>": text }, done: [n], paintings:
 // { "<texture>": [256 cells] }, name?: text }.
 import { COLOUR } from './painter-core.js';
 import { oldToNew } from './numbering.js';

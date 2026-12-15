@@ -1,6 +1,7 @@
 // "Send to game" (ADR 0016): writes a lesson's files straight into the Minecraft profile folder
 // with the File System Access API (Chrome and Edge). The folder is chosen once and remembered
 // in IndexedDB; nothing leaves the computer.
+import { tokenize } from './highlight.js';
 
 const DB = 'mml-send';
 const KEY = 'game-folder';
@@ -98,7 +99,9 @@ export function nextStep(files) {
   // in order, each once.
   const commands = [];
   for (const t of texts) {
-    for (const m of t.matchAll(/ServerEvents\.basicPublicCommand\(\s*(['"])([^'"\s]+)\1/g)) {
+    // Only code counts: a command in a comment isn't made.
+    const code = tokenize(t).filter((tok) => tok.type !== 'comment').map((tok) => tok.text).join('');
+    for (const m of code.matchAll(/ServerEvents\.basicPublicCommand\(\s*(['"])([^'"\s]+)\1/g)) {
       if (!commands.includes(m[2])) commands.push(m[2]);
     }
   }

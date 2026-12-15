@@ -249,7 +249,7 @@ export const LESSONS = [
     explanation: [
       'These are your three messages from lesson 3. This time `/hello` picks one at random.',
       '`Math.random() * messages.length` is a number from 0 up to (but not) 3. Rounded down, it is 0, 1 or 2: a position in the list.',
-      '`pick` is a variable that holds the position for this one `/hello`. The same message can come twice in a row, just like rolling the same number on a dice.',
+      '`pick` is a variable, like the ones in lesson 3, that holds the position for this one `/hello`. The same message can come twice in a row, just like rolling the same number on a dice.',
     ],
     files: [
       {
@@ -553,7 +553,7 @@ export const LESSONS = [
     ideas: [
       {
         name: 'Going through a list',
-        text: 'A `for` loop can go through a list one item at a time: `i` counts from 0 up to `repainted.length`, and `repainted[i]` is the item for that turn.',
+        text: 'A `for` loop (from lesson 8) can go through a list (from lesson 3) one item at a time: `i` counts from 0 up to `repainted.length`, and `repainted[i]` is the item for that turn.',
         scratch: { block: 'repeat (length of [list])', category: 'control' },
       },
     ],
