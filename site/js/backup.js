@@ -4,6 +4,7 @@
 // File: { kind: 'mod-lessons-backup', v: 1, code: { "<n>": text }, done: [n], paintings:
 // { "<texture>": [256 cells] }, name?: text }.
 import { COLOUR } from './painter-core.js';
+import { oldToNew } from './numbering.js';
 
 export const BACKUP_LIMIT = 1000000; // characters in the file
 const NAME_LIMIT = 40;
@@ -21,7 +22,7 @@ const isWorkKey = (k) => k.startsWith('mml:code:') || k.startsWith('mml:done:') 
 // Returns { ok: true, text }, or { ok: false, reason: 'too-big', lesson } when the file would be
 // over BACKUP_LIMIT (so it could never be loaded), naming the lesson with the most code.
 export function makeBackup(store, rules) {
-  const file = { kind: KIND, v: 1, code: {}, done: [], paintings: {} };
+  const file = { kind: KIND, v: 2, code: {}, done: [], paintings: {} };
   for (const n of rules.lessons) {
     const code = store.get('mml:code:' + n);
     if (typeof code === 'string') file.code[n] = code;
@@ -56,9 +57,14 @@ export function readBackup(text, rules) {
   } catch (e) {
     return no;
   }
-  if (!isPlainObject(obj) || obj.kind !== KIND || obj.v !== 1) return no;
+  if (!isPlainObject(obj) || obj.kind !== KIND || (obj.v !== 1 && obj.v !== 2)) return no;
+  // Version 1 (before lessons 2-7 became 5-10): read with the new numbers.
+  const map = (n) => (obj.v === 1 ? oldToNew(n) : n);
   if (!isPlainObject(obj.code) || !Array.isArray(obj.done) || !isPlainObject(obj.paintings)) return no;
-  const lessonOf = (key) => (/^[1-9][0-9]*$/.test(key) && rules.lessons.includes(Number(key)) ? Number(key) : null);
+  const lessonOf = (key) => {
+    const n = /^[1-9][0-9]*$/.test(key) ? map(Number(key)) : null;
+    return n !== null && rules.lessons.includes(n) ? n : null;
+  };
   const backup = { code: new Map(), done: [], paintings: new Map(), name: null };
   for (const key of Object.keys(obj.code)) {
     const n = lessonOf(key);
@@ -66,8 +72,9 @@ export function readBackup(text, rules) {
     if (n === null || typeof code !== 'string') return no;
     backup.code.set(n, code);
   }
-  for (const n of obj.done) {
-    if (!Number.isInteger(n) || !rules.lessons.includes(n)) return no;
+  for (const old of obj.done) {
+    const n = Number.isInteger(old) ? map(old) : null;
+    if (n === null || !rules.lessons.includes(n)) return no;
     if (!backup.done.includes(n)) backup.done.push(n);
   }
   for (const key of Object.keys(obj.paintings)) {
