@@ -29,7 +29,7 @@
 
 ## 4b. Setup guide
 
-- [ ] 4b.1 A setup-guide test first, seen to fail: the Send to game paragraph says to pick the profile folder with a grown-up the first time; then the wording in `setup.html`
+- [x] 4b.1 A setup-guide test first, seen to fail: the Send to game paragraph says to pick the profile folder with a grown-up the first time; then the wording in `setup.html`
 
 ## 5. Finish
 

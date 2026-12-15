@@ -89,3 +89,12 @@ test('a test mod that already works comes after the unzip steps, with what to se
   assert.match(html, /<section id="test-mod">[\s\S]*?id="test-mod-download"/);
   assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
 });
+
+// setup-guide: "The first Send to game is done with a grown-up".
+test('the Send to game part says to do the first send with a grown-up', () => {
+  const html = fs.readFileSync(new URL('../site/setup.html', import.meta.url), 'utf8');
+  const unzip = html.slice(html.indexOf('id="unzip"'), html.indexOf('id="test-mod"'));
+  const text = unzip.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(text, /Send to game[^.]*\.[^]*grown-up/);
+  assert.match(text, /first time[^.]*grown-up|grown-up[^.]*first time/);
+});
