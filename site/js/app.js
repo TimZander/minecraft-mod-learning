@@ -1,7 +1,8 @@
 // Draws the home page and the lesson pages, and wires up the editor, Download, Share, done
 // marks and the name. All text goes into the page with textContent, never as HTML.
 import { LESSONS, TEST_MOD } from '../lessons/lessons.js';
-import { store } from './storage.js';
+import { store, raw } from './storage.js';
+import { moveSavedWork } from './numbering.js';
 import { createEditor } from './editor.js';
 import { checkSyntax, rhinoWarnings } from './check.js';
 import { makeZip } from './zip.js';
@@ -221,6 +222,7 @@ function lesson(n) {
   const banners = el('div', 'banners');
   main.appendChild(banners);
   storageNote(banners);
+  nudge(n, banners);
 
   const section = (heading, cls) => {
     const s = el('section', cls);
@@ -367,6 +369,21 @@ function lesson(n) {
   });
   ch.append(hintBtn, hint);
 
+  if (L.explore) {
+    const ex = section('Explore more (extra credit)', 'explore');
+    const e = L.explore;
+    ex.appendChild(el('p', null)).appendChild(rich('Just for fun: the next lessons don\'t need this. This lesson used ' + e.thing + '. ' + e.text, setupHref));
+    const ul = el('ul');
+    for (const t of e.tries) ul.appendChild(el('li', null)).appendChild(rich(t, setupHref));
+    ex.appendChild(ul);
+    const more = el('p', null, 'Read more on ');
+    const a = el('a', null, e.link.label);
+    a.href = e.link.href;
+    a.rel = 'noopener';
+    more.append(a, document.createTextNode('. Later, when you use a code editor, the ProbeJS mod can list everything for you.'));
+    ex.appendChild(more);
+  }
+
   // Done mark and previous / next.
   const foot = el('footer', 'lesson-foot');
   const doneBtn = el('button', 'done-btn');
@@ -411,10 +428,17 @@ async function openShareLink(n, editor, painter, banners, codeKey) {
   if (!location.hash.startsWith('#s=')) return;
   const data = location.hash.slice(3);
   history.replaceState(null, '', location.pathname + location.search);
-  const result = await readShareData(data, { lesson: n, textures: shareTextures(LESSONS.find((l) => l.n === n)) });
+  const result = await readShareData(data, { lesson: n, lessons: LESSONS.map((l) => l.n), textures: shareTextures(LESSONS.find((l) => l.n === n)) });
   if (!result.ok) {
-    const why = result.reason === 'wrong-lesson' ? ' It was made on a different lesson.' : '';
-    banners.appendChild(el('p', 'note warn', "This share link didn't work." + why + " Your code wasn't changed."));
+    const note = el('p', 'note warn', "This share link didn't work." + (result.lesson ? ' It is for lesson ' + result.lesson + ', not this one.' : '') + " Your code wasn't changed.");
+    if (result.lesson) {
+      // share-links, "A link for another lesson points to it": the same data, on its lesson.
+      const there = LESSONS.find((l) => l.n === result.lesson);
+      const a = el('a', null, 'Open it on lesson ' + there.n + ': ' + there.title);
+      a.href = there.n + '.html#s=' + data;
+      note.append(document.createTextNode(' '), a);
+    }
+    banners.appendChild(note);
     return;
   }
   banners.appendChild(el('p', 'note', 'Someone shared a mod with you. Only download shared code from people you trust: once it is in your game, it runs there.'));
@@ -560,7 +584,29 @@ function codeBlock(text) {
   return pre;
 }
 
+// lessons, "Saved work follows its lesson": move work saved under the old lesson numbers,
+// before anything reads it. The review page never touches storage, so it doesn't.
+function nudge(n, banners) {
+  // lessons, "Skipping ahead is his choice": a note, never a lock.
+  if (n < 2 || !store.ok) return;
+  if (store.get('mml:done:' + (n - 1)) === '1' || store.get('mml:skip:' + n) === '1') return;
+  const before = LESSONS[n - 2];
+  const note = el('div', 'note nudge');
+  note.appendChild(document.createTextNode('Lesson ' + before.n + ' comes first: each lesson builds on the one before. '));
+  const a = el('a', null, 'Go to lesson ' + before.n + ': ' + before.title);
+  a.href = before.n + '.html';
+  const go = el('button', 'link', 'Go on anyway');
+  go.type = 'button';
+  go.addEventListener('click', () => {
+    store.set('mml:skip:' + n, '1');
+    note.remove();
+  });
+  note.append(a, document.createTextNode(' or '), go);
+  banners.prepend(note);
+}
+
 const body = document.body;
+if ((body.dataset.page === 'home' || body.dataset.lesson) && store.ok && moveSavedWork(raw) === 'failed') store.lockWork();
 if (body.dataset.page === 'home') home();
 if (body.dataset.page === 'setup') setup();
 if (body.dataset.page === 'review') review();
