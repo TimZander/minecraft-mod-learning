@@ -90,17 +90,23 @@ lessons avoid because KubeJS may not run it: backtick strings, `class`, `async`,
 
 Each lesson SHALL have a "Download" button that saves one zip file holding the lesson's files
 under a top-level `kubejs` folder, at the paths KubeJS reads them from, so unzipping it into
-the profile folder puts every file in place.
+the profile folder puts every file in place. Lessons 2, 3 and 4 build one `/hello` command, so
+they SHALL share one script file, which each of them replaces.
 
 #### Scenario: Each lesson keeps its own file
 
-- **WHEN** the learner unzips lesson 1's download and then lesson 4's
-- **THEN** each lesson's script is in its own file, whose name starts with the lesson's number,
-  and lesson 1's script is still there
+- **WHEN** the learner unzips lesson 1's download and then lesson 7's
+- **THEN** lesson 1's and lesson 7's scripts are each in their own file, whose name starts with
+  that lesson's number, and lesson 1's script is still there
+
+#### Scenario: The /hello lessons share a file
+
+- **WHEN** the learner unzips lesson 2's download and then lesson 3's
+- **THEN** there is one `/hello` script, holding lesson 3's code
 
 #### Scenario: Lesson 3 download
 
-- **WHEN** the learner presses "Download" on lesson 3
+- **WHEN** the learner presses "Download" on the item lesson (lesson 6 now)
 - **THEN** he gets a zip holding the item's startup script under `kubejs/startup_scripts/` and
   its texture under `kubejs/assets/kubejs/textures/item/`
 
@@ -127,7 +133,7 @@ Download works as before.
 
 #### Scenario: Folder remembered
 
-- **WHEN** the learner has sent lesson 1 and then presses "Send to game" on lesson 3
+- **WHEN** the learner has sent lesson 1 and then presses "Send to game" on lesson 6
 - **THEN** no folder picker opens, the script and texture are written, and the page says to
   restart Minecraft
 
@@ -186,7 +192,7 @@ join it again, because the script only runs on joining.
 
 #### Scenario: Lesson 7 send
 
-- **WHEN** the learner sends lesson 7 with a painting
+- **WHEN** the learner sends the repaint lesson (lesson 10 now) with a painting
 - **THEN** the page says to press F3+T, type `/reload`, then leave the world and join it again
 
 #### Scenario: Test mod send
@@ -212,3 +218,19 @@ The zip SHALL be built in the browser, with no request to any server.
 
 - **WHEN** the page is already loaded and the network goes away
 - **THEN** "Download" still produces the zip
+
+### Requirement: The next step names the command to type
+
+After a send that wrote a script making chat commands, the page SHALL say to type `/reload`, or
+to restart when a startup script was written, and then each command the code makes, by the name
+in the code. It SHALL say to leave and rejoin the world only when a script reacts to joining.
+
+#### Scenario: Lesson 2 send
+
+- **WHEN** the learner sends lesson 2
+- **THEN** the page says to type `/reload` and then `/hello`, and doesn't say to leave the world
+
+#### Scenario: After the challenge
+
+- **WHEN** the learner adds a `/bye` command to lesson 2 and sends it
+- **THEN** the page says to type `/reload` and then `/hello` and `/bye`
