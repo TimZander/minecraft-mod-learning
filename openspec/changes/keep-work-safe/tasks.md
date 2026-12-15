@@ -5,7 +5,7 @@
 - [x] 1.1 Proposal, deltas, design and tasks
 - [x] 1.2 Pin the change (`npm run spec:pin -- keep-work-safe`) and see `bash scripts/sdd/check-specs.sh` pass
 - [ ] 1.3 `/sdd:spec-review keep-work-safe`, findings fixed through the spec
-- [ ] 1.4 Owner answers open questions 1–3 in `design.md`; each answer gets an ADR
+- [x] 1.4 Owner answers open questions 1–3 in `design.md` (ADR 0018)
 
 ## 2. Persistent storage
 

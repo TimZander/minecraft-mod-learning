@@ -33,7 +33,7 @@ and makes no third-party requests.
   `name` left out when none is typed. `mml:paint-last` (which choice was last on screen) is left
   out: it isn't work. Rejected: a zip (more code for no gain) and putting it in the share link
   (too big, and a link is easy to lose).
-- **Loading replaces everything (open question 1).** It removes every `mml:code:`, `mml:done:`,
+- **Loading replaces everything (owner's answer, ADR 0018).** It removes every `mml:code:`, `mml:done:`,
   `mml:paint:` key and `mml:name`, then writes the backup's. A backup is a snapshot; merging
   would make "what's in this browser now" hard to predict.
 - **The backup is checked as fully as a share link, all or nothing.** The file is read as text
@@ -51,7 +51,7 @@ and makes no third-party requests.
   nothing in the reviewer's browser changes, and it leaves the hash in place so a reload or
   bookmark works. Rejected: reusing `#s=` links (they load into the reviewer's editor after a
   question and one lesson at a time) and a server-side page (no server).
-- **The name and paintings stay out of the review link (open questions 2 and 3).** The person
+- **The name and paintings stay out of the review link (owner's answers, ADR 0018).** The person
   sending the link is known to the reviewer; a name in a link travels wherever the link is
   forwarded (ADR 0009 keeps the name on his computer).
 - **No trust note on the review page.** It can't download or send anything to a game, so the
@@ -74,9 +74,5 @@ None: new buttons and a new page; existing keys and share links are unchanged.
 
 ## Open Questions
 
-1. **Loading a backup: replace or merge?** Assumption: replace all saved work with the
-   backup's, after asking.
-2. **Paintings on the review page?** Assumption: not included; the review shows code and done
-   marks only.
-3. **His name in the review link?** Assumption: not included; the person sending the link is
-   known to the reviewer.
+None open. The owner answered all three on 2026-12-15 (ADR 0018): loading a backup replaces all
+saved work, after asking; the review link holds neither his name nor his paintings.

@@ -23,3 +23,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0015](0015-browser-bench-in-ci.md) | Run the browser bench in CI, with one pinned Playwright installed unsaved | accepted |
 | [0016](0016-send-to-game-with-file-system-access.md) | "Send to game" writes lesson files straight into the profile folder | accepted |
 | [0017](0017-stay-on-1-21-1-for-now.md) | Stay on Minecraft 1.21.1 for now, not 26.1.2 or 26.2 | accepted |
+| [0018](0018-backup-replaces-review-holds-code-only.md) | Loading a backup replaces all work; a review link holds code and done marks only | accepted |
