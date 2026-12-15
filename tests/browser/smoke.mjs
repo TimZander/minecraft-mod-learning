@@ -132,7 +132,7 @@ await check('syntax: missing } names its line; backticks warned', async () => {
   await ctx.close();
 });
 
-await check('download: lesson 3 zip has script (as typed) and texture; lesson 1 edited message', async () => {
+await check('download: lesson 6 zip has script (as typed) and texture; lesson 1 edited message', async () => {
   const { ctx, page } = await newPage();
   await page.goto(base + 'lessons/6.html');
   const { name, files } = await download(page);
@@ -193,7 +193,7 @@ await check('share: copies a link; opening it asks, loads, and drops #s=', async
   await page.waitForSelector('.share-out .note');
   assert.match(await page.textContent('.share-out'), /copied/i);
   shareLink = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(shareLink, /\/lessons\/4\.html#s=[A-Za-z0-9_-]+$/);
+  assert.match(shareLink, /\/lessons\/7\.html#s=[A-Za-z0-9_-]+$/);
   await ctx.close();
 
   const r = await newPage();
@@ -629,7 +629,7 @@ await check('send with a mistake: warns, Cancel writes nothing, OK sends', async
   await page.close();
 });
 
-await check('send: the folder is remembered: lesson 3 sends with no picker, says restart', async () => {
+await check('send: the folder is remembered: lesson 6 sends with no picker, says restart', async () => {
   const page = await sendPage(ctx, 3);
   await page.evaluate(() => { window.__pick = 'cancel'; });
   await sendBtn(page).click();
@@ -640,7 +640,7 @@ await check('send: the folder is remembered: lesson 3 sends with no picker, says
   await page.close();
 });
 
-await check('send: lesson 7 sends script and painting to a different folder, says F3+T', async () => {
+await check('send: lesson 10 sends script and painting to a different folder, says F3+T', async () => {
   const page = await sendPage(ctx, 7);
   await page.evaluate(() => window.__mkdirs('Other/mods'));
   await page.evaluate(() => { window.__pick = 'Other'; });
@@ -734,7 +734,7 @@ for (const mode of ['refused', 'never', 'granted', 'missing']) {
   await check('persist (' + mode + '): first edit is saved first; asked at most once; no errors', async () => {
     const { ctx, page } = await newPage();
     await ctx.addInitScript(PERSIST_STUB, mode);
-    await page.goto(base + 'lessons/6.html');
+    await page.goto(base + 'lessons/3.html');
     const ta = page.locator('textarea.code-input');
     await ta.click();
     await page.keyboard.type('// one');
@@ -820,7 +820,7 @@ await check('backup: loading into an empty browser brings everything back, after
   assert.match(await page.textContent('.keep-out'), /loaded/i);
   assert.equal(await page.textContent('#greeting'), 'Hi, Alex!');
   assert.match(await page.textContent('[data-lesson-item="1"]'), /done/);
-  await page.goto(base + 'lessons/7.html');
+  await page.goto(base + 'lessons/4.html');
   assert.equal(await page.locator('textarea.code-input').inputValue(), WORK['mml:code:4']);
   assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:item/diamond')), WORK['mml:paint:item/diamond']);
   await ctx.close();
@@ -838,14 +838,14 @@ await check('backup: loading replaces newer work; declining changes nothing', as
   await page.evaluate(() => { document.querySelector('.keep-out').textContent = ''; });
   await loadBackup(page, backupPath);
   assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:5')), null);
-  await page.goto(base + 'lessons/8.html');
-  const starter = await page.evaluate(async () => (await import('./../lessons/lessons.js')).LESSONS[7].files.find((f) => f.editable).starter);
+  await page.goto(base + 'lessons/5.html');
+  const starter = await page.evaluate(async () => (await import('./../lessons/lessons.js')).LESSONS[4].files.find((f) => f.editable).starter);
   assert.equal(await page.locator('textarea.code-input').inputValue(), starter);
   await ctx.close();
 });
 await check('backup: a lesson open in another tab shows the loaded code', async () => {
   const { ctx, page } = await newPage();
-  await page.goto(base + 'lessons/7.html');
+  await page.goto(base + 'lessons/4.html');
   await page.locator('textarea.code-input').fill('// old tab\n');
   const home = await ctx.newPage();
   home.on('dialog', (d) => d.accept());
@@ -883,7 +883,7 @@ await check('backup: HTML in code and name stays text', async () => {
   await page.goto(base + 'index.html');
   await loadBackup(page, tmpFile('evil.json', JSON.stringify({ kind: 'mod-lessons-backup', v: 2, code: { 2: evil }, done: [], paintings: {}, name: evil })));
   assert.equal(await page.textContent('#greeting'), 'Hi, ' + evil + '!');
-  await page.goto(base + 'lessons/5.html');
+  await page.goto(base + 'lessons/2.html');
   assert.equal(await page.locator('textarea.code-input').inputValue(), evil);
   assert.equal(await page.$$eval('img', (i) => i.length), 0);
   assert.deepEqual(page.errors, []);
@@ -974,7 +974,7 @@ await check('review page: lessons in order, done marks, read-only code; nothing 
   const data = reviewLink.split('#r=')[1];
   assert.ok(requested.slice(sent).every((u) => !u.includes(data.slice(0, 20)) && !u.includes('student') && !u.includes('my%20item')), 'the server never saw the review data');
   assert.equal(await snapshot(), before);
-  await page.goto(base + 'lessons/6.html');
+  await page.goto(base + 'lessons/3.html');
   assert.equal(await page.locator('textarea.code-input').inputValue(), '// parent code\n');
   assert.deepEqual(page.errors, []);
   await ctx.close();
