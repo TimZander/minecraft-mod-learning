@@ -5,7 +5,9 @@ import { store } from './storage.js';
 import { createEditor } from './editor.js';
 import { checkSyntax, rhinoWarnings } from './check.js';
 import { makeZip } from './zip.js';
-import { makeShareData, readShareData } from './share.js';
+import { makeShareData, readShareData, makeReviewData, readReviewData } from './share.js';
+import { makeBackup, readBackup, applyBackup, backupFileName, BACKUP_LIMIT } from './backup.js';
+import { tokenize } from './highlight.js';
 import { TEXTURE_CHOICES, paintingFiles, shareTextures } from './painter-core.js';
 import { createPainter } from './painter.js';
 import { canSend, getFolder, savedFolder, forgetFolder, writeFiles, nextStep } from './send.js';
@@ -61,12 +63,134 @@ function home() {
     showName();
   });
   showName();
-  for (const li of document.querySelectorAll('[data-lesson-item]')) {
-    const n = li.getAttribute('data-lesson-item');
-    if (store.get('mml:done:' + n) === '1') {
-      li.classList.add('done');
-      li.appendChild(el('span', 'done-mark', '✓ done'));
+  const showDone = () => {
+    for (const li of document.querySelectorAll('[data-lesson-item]')) {
+      const n = li.getAttribute('data-lesson-item');
+      li.classList.remove('done');
+      for (const m of li.querySelectorAll('.done-mark')) m.remove();
+      if (store.get('mml:done:' + n) === '1') {
+        li.classList.add('done');
+        li.appendChild(el('span', 'done-mark', '✓ done'));
+      }
     }
+  };
+  showDone();
+  keepSafe(document.getElementById('keep-safe'), () => { showName(); showDone(); });
+  reloadOnBackup();
+}
+
+// Every open page reloads when a backup is loaded in another tab, so nothing old is written
+// over it (work-backup, "A backup can be loaded after asking").
+function reloadOnBackup() {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'mml:loaded') location.reload();
+  });
+}
+
+const RULES = {
+  lessons: LESSONS.map((l) => l.n),
+  textures: TEXTURE_CHOICES.map((c) => c.texture),
+};
+const starterOf = (n) => LESSONS.find((l) => l.n === n).files.find((f) => f.editable).starter;
+
+// The home page's "Save a backup", "Load a backup" and "Share for review" buttons.
+function keepSafe(spot, refresh) {
+  if (!spot) return;
+  const row = el('div', 'toolbar');
+  const saveBtn = el('button', null, 'Save a backup');
+  const loadBtn = el('button', null, 'Load a backup');
+  const reviewBtn = el('button', null, 'Share for review');
+  for (const b of [saveBtn, loadBtn, reviewBtn]) b.type = 'button';
+  const picker = el('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  picker.id = 'backup-file';
+  row.append(saveBtn, loadBtn, reviewBtn, picker);
+  const out = el('div', 'keep-out');
+  out.setAttribute('aria-live', 'polite');
+  spot.append(row, out);
+  const say = (cls, text) => {
+    out.textContent = '';
+    out.appendChild(el('p', cls, text));
+  };
+
+  saveBtn.addEventListener('click', () => {
+    out.textContent = '';
+    saveFile(new Blob([makeBackup(store, RULES)], { type: 'application/json' }), backupFileName(new Date()));
+  });
+
+  loadBtn.addEventListener('click', () => {
+    picker.value = '';
+    picker.click();
+  });
+  picker.addEventListener('change', async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const bad = () => say('note warn', "This file isn't a backup the site can load. Your work wasn't changed.");
+    // A UTF-8 character is at most 4 bytes, so a bigger file has too many characters.
+    if (file.size > BACKUP_LIMIT * 4) return bad();
+    let text;
+    try {
+      text = await file.text();
+    } catch (e) {
+      return bad();
+    }
+    const read = readBackup(text, RULES);
+    if (!read.ok) return bad();
+    const ask = 'Load this backup?\n\nIt replaces all the work saved in this browser: code, done marks, paintings and name. ' +
+      'Work that is saved here and not in the backup will be lost.';
+    if (!window.confirm(ask)) {
+      say('note', 'OK, your work stays as it was.');
+      return;
+    }
+    if (!applyBackup(store, read.backup)) {
+      say('note warn', "The backup couldn't be loaded: this browser isn't letting the site save it. Your work wasn't changed.");
+      return;
+    }
+    refresh();
+    say('note good', 'Backup loaded! Your lessons have the code from the backup.');
+  });
+
+  reviewBtn.addEventListener('click', async () => {
+    out.textContent = '';
+    const code = {};
+    const done = [];
+    for (const n of RULES.lessons) {
+      const saved = store.get('mml:code:' + n);
+      if (typeof saved === 'string' && saved !== starterOf(n)) code[n] = saved;
+      if (store.get('mml:done:' + n) === '1') done.push(n);
+    }
+    const made = await makeReviewData({ code, done });
+    if (!made.ok && made.reason === 'nothing') {
+      say('note', "You haven't changed any lesson's code yet, so there is no changed code to share yet.");
+      return;
+    }
+    if (!made.ok) {
+      say('note warn', 'All your work is too big for one link. You can still share each lesson from its own page with its Share button.');
+      return;
+    }
+    const link = new URL('review.html', location.href).href.split('#')[0] + '#r=' + made.data;
+    await copyLink(out, link, 'Link copied! Send it to your teacher or a parent.', 'Review link');
+  });
+}
+
+// Copies a link, or shows it selected in a box to copy by hand (share-links, "A link can be
+// copied by hand").
+async function copyLink(out, link, copied, label) {
+  try {
+    await navigator.clipboard.writeText(link);
+    out.appendChild(el('p', 'note good', copied));
+  } catch (e) {
+    out.appendChild(el('p', 'note', "Couldn't copy the link by itself. Copy it from this box:"));
+    const box = el('input', 'share-link');
+    box.type = 'text';
+    box.readOnly = true;
+    box.value = link;
+    box.setAttribute('aria-label', label);
+    out.appendChild(box);
+    box.focus();
+    box.select();
   }
 }
 
@@ -216,20 +340,7 @@ function lesson(n) {
       return;
     }
     const link = location.href.split('#')[0] + '#s=' + made.data;
-    try {
-      await navigator.clipboard.writeText(link);
-      shareOut.appendChild(el('p', 'note good', 'Link copied! Paste it to a friend.'));
-    } catch (e) {
-      shareOut.appendChild(el('p', 'note', "Couldn't copy the link by itself. Copy it from this box:"));
-      const box = el('input', 'share-link');
-      box.type = 'text';
-      box.readOnly = true;
-      box.value = link;
-      box.setAttribute('aria-label', 'Share link');
-      shareOut.appendChild(box);
-      box.focus();
-      box.select();
-    }
+    await copyLink(shareOut, link, 'Link copied! Paste it to a friend.', 'Share link');
   });
 
   const steps = section('Try it in the game', 'steps');
@@ -286,6 +397,7 @@ function lesson(n) {
   openShareLink(n, editor, painter, banners, codeKey);
   // A link pasted into a tab already on this lesson only changes the part after "#".
   window.addEventListener('hashchange', () => openShareLink(n, editor, painter, banners, codeKey));
+  reloadOnBackup();
 }
 
 // A share link: "#s=<data>". Always ask before loading, and always take it off the address
@@ -365,7 +477,11 @@ function sendControls(getFiles) {
 }
 
 function saveZip(files, name) {
-  const url = URL.createObjectURL(new Blob([makeZip(files)], { type: 'application/zip' }));
+  saveFile(new Blob([makeZip(files)], { type: 'application/zip' }), name);
+}
+
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const a = el('a');
   a.href = url;
   a.download = name;
@@ -390,7 +506,57 @@ function setup() {
   if (sender) spot.appendChild(sender.out);
 }
 
+// ---------- Review page ----------
+
+// Shows a review link's work read-only. It never reads or writes storage, so nothing saved in
+// this browser changes, and it leaves the link in the address bar so reload and bookmarks work.
+async function review() {
+  const main = document.querySelector('main');
+  const draw = async () => {
+    const hash = location.hash;
+    const data = hash.startsWith('#r=') ? hash.slice(3) : '';
+    const result = data ? await readReviewData(data, { lessons: RULES.lessons }) : { ok: false, reason: 'empty' };
+    if (location.hash !== hash) return; // a newer link arrived while this one was read
+    main.textContent = '';
+    main.appendChild(el('h1', null, 'Mod review'));
+    if (!result.ok) {
+      main.appendChild(el('p', 'note warn', result.reason === 'empty'
+        ? 'Open this page from a review link. The learner makes one with "Share for review" on the home page.'
+        : "This review link didn't work. Maybe part of it was cut off when it was copied. Ask for a new one."));
+      return;
+    }
+    main.appendChild(el('p', 'lead', 'Someone shared their mod code with you to read. Lessons they changed show their code.'));
+    main.appendChild(el('p', 'note', 'Reading this page changes nothing saved in this browser.'));
+    const { code, done } = result.review;
+    for (const L of LESSONS) {
+      const art = el('article', 'review-lesson');
+      art.dataset.lesson = String(L.n);
+      const h = el('h2', null, 'Lesson ' + L.n + ': ' + L.title);
+      if (done.includes(L.n)) h.append(' ', el('span', 'done-mark', '✓ marked done'));
+      art.appendChild(h);
+      if (typeof code[L.n] === 'string') art.appendChild(codeBlock(code[L.n]));
+      else art.appendChild(el('p', 'small', 'Not changed from the starter code.'));
+      main.appendChild(art);
+    }
+  };
+  window.addEventListener('hashchange', draw);
+  await draw();
+}
+
+// Code shown coloured, as text only: each token goes in with textContent.
+function codeBlock(text) {
+  const pre = el('pre', 'review-code');
+  const code = el('code');
+  for (const t of tokenize(text)) {
+    if (t.type === 'space') code.appendChild(document.createTextNode(t.text));
+    else code.appendChild(el('span', 't-' + t.type, t.text));
+  }
+  pre.appendChild(code);
+  return pre;
+}
+
 const body = document.body;
 if (body.dataset.page === 'home') home();
 if (body.dataset.page === 'setup') setup();
+if (body.dataset.page === 'review') review();
 if (body.dataset.lesson) lesson(Number(body.dataset.lesson));
