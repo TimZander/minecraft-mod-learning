@@ -30,6 +30,15 @@
 //   entity/LivingEntityDropsKubeEvent.java addDrop(ItemStack); the added drops are copied back
 //   into NeoForge's LivingDropsEvent in entity/KubeJSEntityEventHandler.java livingDrops().
 // - player.give(item): core/PlayerKJS.java kjs$give(ItemStack).
+// - ServerEvents.basicPublicCommand(name, ...): plugin/builtin/event/ServerEvents.java
+//   (BASIC_PUBLIC_COMMAND); command/KubeJSCommands.java registers /<name> for every such handler,
+//   for everyone, with any words after it in event.input (server/BasicCommandKubeEvent.java);
+//   an error in the handler is shown as a failed command. /reload runs the scripts again and
+//   NeoForge sends the new commands to players (MinecraftServer.java.patch).
+// - A top-level let keeps its value between commands and starts again on /reload: every
+//   server script runs in one scope, made again on reload (script/ScriptManager.java).
+// - Explore more names only getters checked in core/PlayerKJS.java, LivingEntityKJS.java and
+//   vanilla's Player/LivingEntity (Rhino reads getX()/isX() as x).
 // Scripts stay inside what Rhino runs: let/const, arrow functions, plain for loops, 'quoted'
 // strings joined with +; no backtick strings, classes, destructuring, ?. or async.
 
@@ -46,6 +55,9 @@ export const TEST_MOD = {
     '',
   ].join('\n'),
 };
+
+// Where "Explore more" sends him to read more (ADR 0022).
+const KUBEJS_WIKI = { href: 'https://kubejs.com', label: 'the KubeJS wiki' };
 
 export const LESSONS = [
   {
@@ -85,9 +97,201 @@ export const LESSONS = [
     ],
     challenge: 'Make the welcome say your Minecraft name too.',
     hint: 'Read the idea "Joining text" again. Your name is `event.player.username`, and it goes outside the quote marks.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /username/,
+    explore: {
+      thing: '`event.player`',
+      text: 'Your name is not the only thing `event.player` knows. Try some of these in your welcome:',
+      tries: [
+        '`event.player.health`: your health points (20 is full).',
+        '`event.player.foodLevel`: how full your hunger bar is (20 is full).',
+        '`event.player.x`, `event.player.y` and `event.player.z`: where you are.',
+        '`event.player.xpLevel`: your experience level.',
+        '`event.player.creative`: `true` in Creative mode, `false` if not.',
+        "For example: `event.player.tell('Your health is ' + event.player.health)`",
+      ],
+      link: KUBEJS_WIKI,
+    },
   },
   {
     n: 2,
+    title: 'Your own command',
+    goal: 'Make a chat command, /hello, that answers you whenever you type it.',
+    ideas: [
+      {
+        name: 'Command',
+        text: 'A command is something you type in the chat, starting with `/`. `ServerEvents.basicPublicCommand(\'hello\', ...)` makes a new one called `/hello`. The code inside its curly brackets runs each time someone types it.',
+        scratch: { block: 'when [space] key pressed', category: 'events' },
+      },
+    ],
+    explanation: [
+      'In lesson 1, your message only came when you joined the world. Now it comes whenever you ask for it.',
+      'The word in quotes, `\'hello\'`, is the command\'s name. In the chat, you type it with a `/` in front: `/hello`.',
+      '`event.player` is the player who typed the command, so `event.player.tell(...)` answers just them.',
+      'When you change the code, `/reload` loads it again, and the new answer is there the next time you type `/hello`. You can stay in your world the whole time.',
+    ],
+    files: [
+      {
+        path: 'kubejs/server_scripts/lesson2_hello.js',
+        editable: true,
+        starter: [
+          '// Your own chat command! This runs every time someone types /hello.',
+          "ServerEvents.basicPublicCommand('hello', event => {",
+          '  // Answer the player who typed it.',
+          "  event.player.tell('Hello from my own command!')",
+          '})',
+          '',
+        ].join('\n'),
+      },
+    ],
+    steps: [
+      'Change the words between the quote marks to your own answer. Keep the quote marks.',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'In your test world, press T to open the chat, and type `/reload`.',
+      'Now type `/hello`. Your answer appears in the chat. Change the words again, Send to game, type `/reload` and then `/hello`: you can stay in your world the whole time.',
+    ],
+    challenge: 'Make a second command, `/bye`, that says goodbye.',
+    hint: 'Copy the whole `ServerEvents.basicPublicCommand` part, from its first line to its last `})`. Then change the name and the words in the copy.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /basicPublicCommand\(\s*['"](?!hello['"])/,
+    explore: {
+      thing: '`event.input`',
+      text: 'A command can read the words typed after it. `event.input` holds them: type `/hello pizza`, and `event.input` is `\'pizza\'`.',
+      tries: [
+        "Make the answer repeat your words: `event.player.tell('You said: ' + event.input)`. Then type `/hello pizza`.",
+      ],
+      link: KUBEJS_WIKI,
+    },
+  },
+  {
+    n: 3,
+    title: 'A list of messages',
+    goal: 'Make /hello say the next message from a list each time you type it.',
+    ideas: [
+      {
+        name: 'List',
+        text: 'A list holds many values in order, between square brackets `[ ]`, with commas between them. `messages[0]` is the first one: JavaScript lists start counting at 0, not 1 like Scratch lists.',
+        scratch: { block: 'item (1) of [list]', category: 'lists' },
+      },
+      {
+        name: 'Variable',
+        text: 'A variable is a box with a name that holds a value. `let next = 0` makes a box called `next` holding 0. `next = next + 1` puts 1 more in it.',
+        scratch: { block: 'change [next] by (1)', category: 'variables' },
+      },
+    ],
+    explanation: [
+      '`messages` is a list of three messages. `next` says which one comes next: 0 for the first, 1 for the second, 2 for the third.',
+      '`messages.length` is how many messages the list has: 3. After the third message, `next` is 3, and there is no `messages[3]`. So the `if` puts `next` back to 0, and the list starts again.',
+      '`messages` and `next` are made outside the command, so they keep their values from one `/hello` to the next. `/reload` starts them again from the beginning.',
+    ],
+    files: [
+      {
+        path: 'kubejs/server_scripts/lesson2_hello.js',
+        editable: true,
+        starter: [
+          '// A list of messages: in square brackets, with commas between them.',
+          "let messages = ['Hello!', 'Nice to see you!', 'Ready to build?']",
+          '// Which message comes next. Lists start counting at 0.',
+          'let next = 0',
+          '',
+          '// This runs every time someone types /hello.',
+          "ServerEvents.basicPublicCommand('hello', event => {",
+          '  // Say the message at position "next" in the list.',
+          '  event.player.tell(messages[next])',
+          '  // Move on to the next message.',
+          '  next = next + 1',
+          "  // Like Scratch's if-then block: after the last message, go back to the first.",
+          '  if (next >= messages.length) {',
+          '    // 0 is the first message.',
+          '    next = 0',
+          '  }',
+          '})',
+          '',
+        ].join('\n'),
+      },
+    ],
+    steps: [
+      'Change the three messages to your own. Keep each one in quote marks, with commas between them.',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip} It replaces lesson 2\'s command.',
+      'In your test world, type `/reload`.',
+      'Type `/hello` four times. You should see your three messages in order, and then the first one again.',
+    ],
+    challenge: 'Make `/hello` also say how many times you have typed it, like "That was hello number 4!".',
+    hint: 'Make a second variable that starts at 0 and only ever counts up. Join it to your words with `+`, like your name in lesson 1.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /tell\([^)]*\+/,
+    explore: {
+      thing: 'the list `messages`',
+      text: 'Lists can do more than hold things in order. Try these inside the command:',
+      tries: [
+        "`messages.push('See you later!')` adds a message to the end of the list. Inside the command, the list grows each time!",
+        "`messages.indexOf('Ready to build?')` gives the position of a message: 2.",
+      ],
+      link: KUBEJS_WIKI,
+    },
+  },
+  {
+    n: 4,
+    title: 'A surprise message',
+    goal: 'Make /hello pick one of your messages at random.',
+    ideas: [
+      {
+        name: 'Random number',
+        text: '`Math.random()` gives a different number between 0 and 1 every time, like 0.25 or 0.8. It is never quite 1.',
+        scratch: { block: 'pick random (1) to (10)', category: 'operators' },
+      },
+      {
+        name: 'Rounding down',
+        text: '`Math.floor(...)` rounds a number down to a whole number: `Math.floor(2.7)` is 2.',
+        scratch: { block: '(floor) of ( )', category: 'operators' },
+      },
+    ],
+    explanation: [
+      'These are your three messages from lesson 3. This time `/hello` picks one at random.',
+      '`Math.random() * messages.length` is a number from 0 up to (but not) 3. Rounded down, it is 0, 1 or 2: a position in the list.',
+      '`pick` is a variable, like the ones in lesson 3, that holds the position for this one `/hello`. The same message can come twice in a row, just like rolling the same number on a dice.',
+    ],
+    files: [
+      {
+        path: 'kubejs/server_scripts/lesson2_hello.js',
+        editable: true,
+        starter: [
+          '// Your messages from lesson 3.',
+          "let messages = ['Hello!', 'Nice to see you!', 'Ready to build?']",
+          '',
+          '// This runs every time someone types /hello.',
+          "ServerEvents.basicPublicCommand('hello', event => {",
+          '  // Pick a random position in the list: 0, 1 or 2.',
+          '  let pick = Math.floor(Math.random() * messages.length)',
+          '  // Say the message at that position.',
+          '  event.player.tell(messages[pick])',
+          '})',
+          '',
+        ].join('\n'),
+      },
+    ],
+    steps: [
+      'Put your own messages in the list. You can add more: each in quote marks, with commas between them.',
+      'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip}',
+      'In your test world, type `/reload`.',
+      'Type `/hello` again and again. Each time you get one of your messages, picked at random.',
+    ],
+    challenge: 'Make a dice: a second command, `/roll`, that says a number from 1 to 6.',
+    hint: '`Math.random() * 6` is a number from 0 up to (but not) 6. Round it down, then add 1. You can join a number to words with `+`.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /['"]roll['"]/,
+    explore: {
+      thing: '`Math`',
+      text: '`Math` has more tools for numbers. Try them in a message:',
+      tries: [
+        '`Math.round(2.5)` rounds to the nearest whole number: 3.',
+        '`Math.max(4, 9)` gives the bigger of two numbers: 9.',
+      ],
+      link: KUBEJS_WIKI,
+    },
+  },
+  {
+    n: 5,
     title: 'Your own recipe',
     goal: 'Add a crafting recipe that turns nine dirt into a diamond.',
     ideas: [
@@ -110,7 +314,7 @@ export const LESSONS = [
     ],
     files: [
       {
-        path: 'kubejs/server_scripts/lesson2_recipe.js',
+        path: 'kubejs/server_scripts/lesson5_recipe.js',
         editable: true,
         starter: [
           '// This runs when Minecraft loads its recipes.',
@@ -137,9 +341,11 @@ export const LESSONS = [
     ],
     challenge: 'Change the recipe so three apples in a row make a golden apple.',
     hint: 'A pattern can have just one row. Pick a new letter for the apple, and say what it means in the key.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /golden_apple/,
   },
   {
-    n: 3,
+    n: 6,
     title: 'Make an item',
     goal: 'Add a brand-new item to Minecraft: a ruby, with its own picture.',
     ideas: [
@@ -161,7 +367,7 @@ export const LESSONS = [
     ],
     files: [
       {
-        path: 'kubejs/startup_scripts/lesson3_ruby.js',
+        path: 'kubejs/startup_scripts/lesson6_ruby.js',
         editable: true,
         starter: [
           '// This runs when Minecraft starts, while it makes its list of items.',
@@ -186,9 +392,11 @@ export const LESSONS = [
     ],
     challenge: 'Add a second item called Sapphire. Until it has a picture, it will look purple and black: that is Minecraft\'s "missing picture" look.',
     hint: 'Every new item needs its own `event.create(...)` line, with its own ID in lower-case letters.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /sapphire/i,
   },
   {
-    n: 4,
+    n: 7,
     title: 'Magic wand',
     goal: 'Turn a stick into a magic wand that makes you jump really high.',
     ideas: [
@@ -210,7 +418,7 @@ export const LESSONS = [
     ],
     files: [
       {
-        path: 'kubejs/server_scripts/lesson4_wand.js',
+        path: 'kubejs/server_scripts/lesson7_wand.js',
         editable: true,
         starter: [
           '// This runs when a player right-clicks while holding a stick.',
@@ -232,9 +440,11 @@ export const LESSONS = [
     ],
     challenge: 'Make your wand also make you run fast.',
     hint: 'Add another `potionEffects.add` line. The speed effect\'s ID is `minecraft:speed`.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /minecraft:speed/,
   },
   {
-    n: 5,
+    n: 8,
     title: 'Item rain',
     goal: 'Make diamonds rain from the sky when you right-click with a feather.',
     ideas: [
@@ -244,20 +454,20 @@ export const LESSONS = [
         scratch: { block: 'repeat (10)', category: 'control' },
       },
       {
-        name: 'Counting variable',
-        text: '`let i = 0` makes a variable called `i` that starts at 0. `i++` adds 1 to it after each turn. `i < 10` means: keep going while `i` is less than 10.',
+        name: 'The loop\'s counter',
+        text: '`let i = 0` makes a variable called `i` (variables came in lesson 3) that starts at 0. `i++` adds 1 to it after each turn. `i < 10` means: keep going while `i` is less than 10.',
         scratch: { block: 'change [i] by (1)', category: 'variables' },
       },
     ],
     explanation: [
-      'A variable is a box with a name that holds a value. `let spot = ...` makes a box called `spot`.',
+      '`let spot = ...` makes a variable called `spot`, like the ones in lesson 3.',
       '`event.player.block` is the block where the player stands. `.offset(i - 5, 6, 0)` moves from there: `i - 5` blocks to the side, 6 blocks up.',
       'Because `i` is different each time round the loop, each diamond lands in a different spot: from 5 blocks one way to 4 blocks the other way.',
       '`spot.popItem(...)` drops an item at that spot, as if a block broke there.',
     ],
     files: [
       {
-        path: 'kubejs/server_scripts/lesson5_rain.js',
+        path: 'kubejs/server_scripts/lesson8_rain.js',
         editable: true,
         starter: [
           '// This runs when a player right-clicks while holding a feather.',
@@ -282,31 +492,33 @@ export const LESSONS = [
     ],
     challenge: 'Make it rain 30 apples instead.',
     hint: 'The number in `i < 10` decides how many times the loop runs.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /<\s*30\b/,
   },
   {
-    n: 6,
+    n: 9,
     title: 'Mob drops',
     goal: 'Make zombies sometimes drop an emerald when they die.',
     ideas: [
       {
         name: 'If',
-        text: '`if (...) { ... }` runs the code inside only when the test in the round brackets is true.',
+        text: '`if (...) { ... }` runs the code inside only when the test in the round brackets is true. You saw one in lesson 3\'s code.',
         scratch: { block: 'if <> then', category: 'control' },
       },
       {
-        name: 'Random numbers',
-        text: '`Math.random()` gives a different number between 0 and 1 every time. It is less than 0.5 about half the time.',
-        scratch: { block: 'pick random (1) to (10)', category: 'operators' },
+        name: 'Comparing numbers',
+        text: '`roll < 0.5` asks: is the number in `roll` less than 0.5? The answer is either true or false.',
+        scratch: { block: '( ) < (50)', category: 'operators' },
       },
     ],
     explanation: [
       '`EntityEvents.drops(\'minecraft:zombie\', ...)` happens when a zombie dies and Minecraft works out what it drops.',
-      '`roll < 0.5` is a test: is the number in `roll` less than 0.5? It is either true or false, like Scratch\'s pointy green blocks.',
+      '`Math.random()` gives a number between 0 and 1, as in lesson 4. It is less than 0.5 about half the time, so the test is true about half the time, like Scratch\'s pointy green blocks.',
       '`event.addDrop(...)` adds one more item to what the zombie drops. Its normal drops still happen too.',
     ],
     files: [
       {
-        path: 'kubejs/server_scripts/lesson6_drops.js',
+        path: 'kubejs/server_scripts/lesson9_drops.js',
         editable: true,
         starter: [
           '// This runs when a zombie dies, while Minecraft works out what it drops.',
@@ -331,31 +543,28 @@ export const LESSONS = [
     ],
     challenge: 'Make creepers drop a cake now and then.',
     hint: 'Copy the whole `EntityEvents.drops` part and change the mob and the item. A creeper\'s ID is `minecraft:creeper`.',
+    // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
+    answer: /creeper|cake/,
   },
   {
-    n: 7,
+    n: 10,
     title: 'Repaint Minecraft',
     goal: 'Paint a new look for a Minecraft item or block, and get one when you join.',
     ideas: [
       {
-        name: 'List',
-        text: 'A list holds many values in order, between square brackets `[ ]`, with commas between them. `repainted[i]` gets item number `i` from the list.',
-        scratch: { block: 'item (1) of [list]', category: 'lists' },
-      },
-      {
-        name: 'Length, and counting from 0',
-        text: '`repainted.length` is how many items the list has. JavaScript lists start at 0, not 1 like Scratch lists, so the first item is `repainted[0]`.',
-        scratch: { block: 'length of [list]', category: 'lists' },
+        name: 'Going through a list',
+        text: 'A `for` loop (from lesson 8) can go through a list (from lesson 3) one item at a time: `i` counts from 0 up to `repainted.length`, and `repainted[i]` is the item for that turn.',
+        scratch: { block: 'repeat (length of [list])', category: 'control' },
       },
     ],
     explanation: [
       'Pick a Minecraft item or block in the painter and draw its new look. Each picture is 16 by 16 pixels, like the real ones.',
       'When you press Download, every picture you painted goes into the zip, at the path that replaces Minecraft\'s own picture.',
-      'The script gives you one of each item in its list when you join, so you can see your work straight away.',
+      'The script gives you one of each item in its list when you join, so you can see your work straight away. `repainted` is a list, like the messages in lesson 3.',
     ],
     files: [
       {
-        path: 'kubejs/server_scripts/lesson7_repaint.js',
+        path: 'kubejs/server_scripts/lesson10_repaint.js',
         editable: true,
         starter: [
           '// This runs every time a player joins the world.',

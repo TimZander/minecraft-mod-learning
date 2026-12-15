@@ -6,7 +6,8 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { makeShareData, readShareData, LINK_LIMIT, DATA_LIMIT } from '../site/js/share.js';
 
-const opts = (lesson) => ({ lesson, textures: ['item/diamond', 'block/dirt'] });
+const TEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const opts = (lesson) => ({ lesson, lessons: TEN, textures: ['item/diamond', 'block/dirt'] });
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 
 test('limits are the ones the spec states', () => {
@@ -64,8 +65,8 @@ test('broken links are refused', async () => {
     'garbage bytes': b64url(Buffer.from([1, 2, 3, 4, 5, 6, 7, 8])),
     'not JSON': b64url(zlib.deflateRawSync('hello there')),
     'JSON but not an object': b64url(zlib.deflateRawSync('[1,2,3]')),
-    'code is not text': b64url(zlib.deflateRawSync(JSON.stringify({ v: 1, lesson: 3, code: 5 }))),
-    'unknown version': b64url(zlib.deflateRawSync(JSON.stringify({ v: 2, lesson: 3, code: 'x' }))),
+    'code is not text': b64url(zlib.deflateRawSync(JSON.stringify({ v: 2, lesson: 3, code: 5 }))),
+    'unknown version': b64url(zlib.deflateRawSync(JSON.stringify({ v: 3, lesson: 3, code: 'x' }))),
   };
   for (const [name, data] of Object.entries(cases)) {
     const r = await readShareData(data, opts(3));
@@ -73,9 +74,49 @@ test('broken links are refused', async () => {
   }
 });
 
-test('a link for another lesson is refused', async () => {
-  const made = await makeShareData({ lesson: 5, code: 'x' });
-  assert.deepEqual(await readShareData(made.data, opts(2)), { ok: false, reason: 'wrong-lesson' });
+test('a link for another lesson is refused, and names that lesson', async () => {
+  const made = await makeShareData({ lesson: 8, code: 'x' });
+  assert.deepEqual(await readShareData(made.data, opts(2)), { ok: false, reason: 'wrong-lesson', lesson: 8 });
+});
+
+// share-links: "A link for another lesson points to it", "Links made before the renumbering
+// follow their lesson".
+test('new links are version 2', async () => {
+  const made = await makeShareData({ lesson: 2, code: 'x' });
+  assert.equal(JSON.parse(zlib.inflateRawSync(Buffer.from(made.data, 'base64url'))).v, 2);
+});
+
+test('a link naming a lesson the site does not have is broken, with no lesson named', async () => {
+  const data = b64url(zlib.deflateRawSync(JSON.stringify({ v: 2, lesson: 11, code: 'x' })));
+  assert.deepEqual(await readShareData(data, opts(2)), { ok: false, reason: 'broken' });
+});
+
+const v1 = (o) => b64url(zlib.deflateRawSync(JSON.stringify({ v: 1, ...o })));
+test('an old link: lessons 2-7 are read as 5-10, lesson 1 stays', async () => {
+  const back = await readShareData(v1({ lesson: 4, code: '// wand' }), opts(7));
+  assert.deepEqual(back, { ok: true, work: { lesson: 7, code: '// wand' } });
+  assert.equal((await readShareData(v1({ lesson: 1, code: 'hi' }), opts(1))).ok, true);
+  const paint = new Array(256).fill(null); paint[0] = '#ff0000';
+  const p = await readShareData(v1({ lesson: 7, code: 'x', texture: 'item/diamond', painting: paint }), opts(10));
+  assert.equal(p.ok, true);
+  assert.equal(p.work.lesson, 10);
+});
+
+test('an old link on its old page is for another lesson, and names its new one', async () => {
+  assert.deepEqual(await readShareData(v1({ lesson: 4, code: '// wand' }), opts(4)), { ok: false, reason: 'wrong-lesson', lesson: 7 });
+});
+
+test('an old link naming lesson 8 is broken', async () => {
+  assert.deepEqual(await readShareData(v1({ lesson: 8, code: 'x' }), opts(8)), { ok: false, reason: 'broken' });
+});
+
+test('review links are version 2; old review links move lessons 2-7 to 5-10', async () => {
+  const made = await makeReviewData({ code: { 2: 'x' }, done: [] });
+  assert.equal(JSON.parse(zlib.inflateRawSync(Buffer.from(made.data, 'base64url'))).v, 2);
+  const old = encode({ v: 1, kind: 'review', code: { 1: 'hi', 2: '// recipe' }, done: [2] });
+  assert.deepEqual(await readReviewData(old, { lessons: TEN }), { ok: true, review: { code: { 1: 'hi', 5: '// recipe' }, done: [5] } });
+  assert.equal((await readReviewData(encode({ v: 1, kind: 'review', code: { 8: 'x' }, done: [] }), { lessons: TEN })).ok, false);
+  assert.equal((await readReviewData(encode({ v: 1, kind: 'review', code: { 1: 'x' }, done: [9] }), { lessons: TEN })).ok, false);
 });
 
 test('a link over the link limit is refused before decoding', async () => {
@@ -83,7 +124,7 @@ test('a link over the link limit is refused before decoding', async () => {
 });
 
 test('a small link that inflates past the data limit is refused', async () => {
-  const huge = JSON.stringify({ v: 1, lesson: 1, code: 'a'.repeat(5000000) });
+  const huge = JSON.stringify({ v: 2, lesson: 1, code: 'a'.repeat(5000000) });
   const data = b64url(zlib.deflateRawSync(huge, { level: 9 }));
   assert.ok(data.length <= LINK_LIMIT, 'the attack link itself is small: ' + data.length);
   const t = Date.now();
@@ -95,11 +136,11 @@ test('bad paintings and unknown textures are refused', async () => {
   const enc = (o) => b64url(zlib.deflateRawSync(JSON.stringify(o)));
   const ok256 = new Array(256).fill(null);
   const bad = {
-    'short painting': { v: 1, lesson: 7, code: 'x', texture: 'item/diamond', painting: [null] },
-    'bad colour': { v: 1, lesson: 7, code: 'x', texture: 'item/diamond', painting: ok256.map((c, i) => (i === 3 ? 'red' : c)) },
-    'html colour': { v: 1, lesson: 7, code: 'x', texture: 'item/diamond', painting: ok256.map((c, i) => (i === 3 ? '#fff"><img>' : c)) },
-    'unknown texture': { v: 1, lesson: 7, code: 'x', texture: '../../../evil', painting: ok256 },
-    'painting with no texture': { v: 1, lesson: 7, code: 'x', painting: ok256 },
+    'short painting': { v: 2, lesson: 7, code: 'x', texture: 'item/diamond', painting: [null] },
+    'bad colour': { v: 2, lesson: 7, code: 'x', texture: 'item/diamond', painting: ok256.map((c, i) => (i === 3 ? 'red' : c)) },
+    'html colour': { v: 2, lesson: 7, code: 'x', texture: 'item/diamond', painting: ok256.map((c, i) => (i === 3 ? '#fff"><img>' : c)) },
+    'unknown texture': { v: 2, lesson: 7, code: 'x', texture: '../../../evil', painting: ok256 },
+    'painting with no texture': { v: 2, lesson: 7, code: 'x', painting: ok256 },
   };
   for (const [name, o] of Object.entries(bad)) {
     assert.equal((await readShareData(enc(o), opts(7))).ok, false, name);
@@ -123,7 +164,7 @@ test('lessons without a painter accept no texture or painting', async () => {
 // "Broken review links fail safely", "Review code is shown, never run".
 import { makeReviewData, readReviewData } from '../site/js/share.js';
 
-const REVIEW = { lessons: [1, 2, 3, 4, 5, 6, 7] };
+const REVIEW = { lessons: TEN };
 const encode = (obj) => b64url(zlib.deflateRawSync(JSON.stringify(obj)));
 
 test('review round trip: changed lessons and done marks come back exactly', async () => {
@@ -155,14 +196,14 @@ const badReviews = {
   'broken base64': async () => '%%not-base64!!',
   'empty': async () => '',
   'over 16,000 characters': async () => 'A'.repeat(16001),
-  'decodes to over 64,000 characters': async () => encode({ v: 1, kind: 'review', code: { 1: 'a'.repeat(70000) }, done: [] }),
+  'decodes to over 64,000 characters': async () => encode({ v: 2, kind: 'review', code: { 1: 'a'.repeat(70000) }, done: [] }),
   'a lesson share link instead': async () => (await makeShareData({ lesson: 1, code: 'x' })).data,
-  'lesson 99': async () => encode({ v: 1, kind: 'review', code: { 99: 'x' }, done: [] }),
-  '__proto__ as a lesson': async () => b64url(zlib.deflateRawSync('{"v":1,"kind":"review","code":{"__proto__":"x"},"done":[]}')),
-  'code that is not text': async () => encode({ v: 1, kind: 'review', code: { 1: { a: 1 } }, done: [] }),
-  'done mark that is not a lesson number': async () => encode({ v: 1, kind: 'review', code: { 1: 'x' }, done: ['1'] }),
-  'done mark for lesson 99': async () => encode({ v: 1, kind: 'review', code: { 1: 'x' }, done: [99] }),
-  'no lessons at all': async () => encode({ v: 1, kind: 'review', code: {}, done: [] }),
+  'lesson 99': async () => encode({ v: 2, kind: 'review', code: { 99: 'x' }, done: [] }),
+  '__proto__ as a lesson': async () => b64url(zlib.deflateRawSync('{"v":2,"kind":"review","code":{"__proto__":"x"},"done":[]}')),
+  'code that is not text': async () => encode({ v: 2, kind: 'review', code: { 1: { a: 1 } }, done: [] }),
+  'done mark that is not a lesson number': async () => encode({ v: 2, kind: 'review', code: { 1: 'x' }, done: ['1'] }),
+  'done mark for lesson 99': async () => encode({ v: 2, kind: 'review', code: { 1: 'x' }, done: [99] }),
+  'no lessons at all': async () => encode({ v: 2, kind: 'review', code: {}, done: [] }),
 };
 for (const [name, make] of Object.entries(badReviews)) {
   test('review link refused: ' + name, async () => {
@@ -173,6 +214,6 @@ for (const [name, make] of Object.entries(badReviews)) {
 
 test('HTML in review code comes back as the same text', async () => {
   const evil = '<img src=x onerror=alert(1)>';
-  const back = await readReviewData(encode({ v: 1, kind: 'review', code: { 2: evil }, done: [] }), REVIEW);
+  const back = await readReviewData(encode({ v: 2, kind: 'review', code: { 2: evil }, done: [] }), REVIEW);
   assert.equal(back.review.code[2], evil);
 });

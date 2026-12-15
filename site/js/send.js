@@ -1,6 +1,7 @@
 // "Send to game" (ADR 0016): writes a lesson's files straight into the Minecraft profile folder
 // with the File System Access API (Chrome and Edge). The folder is chosen once and remembered
 // in IndexedDB; nothing leaves the computer.
+import { tokenize } from './highlight.js';
 
 const DB = 'mml-send';
 const KEY = 'game-folder';
@@ -93,9 +94,20 @@ export async function writeFiles(root, files) {
 // (PlayerEvents.loggedIn) only shows anything after leaving the world and joining it again.
 export function nextStep(files) {
   const paths = files.map((f) => f.path);
-  if (paths.some((p) => p.includes('/startup_scripts/'))) return 'Restart Minecraft, then join your test world.';
-  const rejoin = files.some((f) => typeof f.data === 'string' && f.data.includes('PlayerEvents.loggedIn'))
-    ? ' Then leave the world and join it again.' : '';
-  if (paths.some((p) => p.includes('/assets/'))) return 'In Minecraft, press F3+T to reload pictures. Then type /reload in your test world.' + rejoin;
-  return 'In your test world, type /reload and press Enter.' + rejoin;
+  const texts = files.filter((f) => typeof f.data === 'string').map((f) => f.data);
+  // script-editor, "The next step names the command to type": every command the code makes,
+  // in order, each once.
+  const commands = [];
+  for (const t of texts) {
+    // Only code counts: a command in a comment isn't made.
+    const code = tokenize(t).filter((tok) => tok.type !== 'comment').map((tok) => tok.text).join('');
+    for (const m of code.matchAll(/ServerEvents\.basicPublicCommand\(\s*(['"])([^'"\s]+)\1/g)) {
+      if (!commands.includes(m[2])) commands.push(m[2]);
+    }
+  }
+  const type = commands.length ? ' Then type ' + commands.map((c) => '/' + c).join(' and ') + ' in the chat.' : '';
+  if (paths.some((p) => p.includes('/startup_scripts/'))) return 'Restart Minecraft, then join your test world.' + type;
+  const rejoin = texts.some((t) => t.includes('PlayerEvents.loggedIn')) ? ' Then leave the world and join it again.' : '';
+  if (paths.some((p) => p.includes('/assets/'))) return 'In Minecraft, press F3+T to reload pictures. Then type /reload in your test world.' + rejoin + type;
+  return 'In your test world, type /reload and press Enter.' + rejoin + type;
 }

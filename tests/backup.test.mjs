@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBackup, readBackup, applyBackup, backupFileName, BACKUP_LIMIT } from '../site/js/backup.js';
 
-const RULES = { lessons: [1, 2, 3, 4, 5, 6, 7], textures: ['item/diamond', 'block/dirt'] };
+const RULES = { lessons: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], textures: ['item/diamond', 'block/dirt'] };
 
 // A stand-in for storage.js's store: a Map, with an optional key that refuses to be written.
 function fakeStore(entries = {}, { failOn = null } = {}) {
@@ -28,7 +28,7 @@ const painting = () => {
   p[3] = '#ff0000';
   return p;
 };
-const backupText = (obj) => JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: {}, done: [], paintings: {}, ...obj });
+const backupText = (obj) => JSON.stringify({ kind: 'mod-lessons-backup', v: 2, code: {}, done: [], paintings: {}, ...obj });
 const work = (store) => Object.fromEntries([...store.map].filter(([k]) => k !== 'mml:loaded'));
 
 test('the backup limit is the one the spec states', () => {
@@ -130,10 +130,10 @@ const refused = {
   'not JSON (a photo)': () => '\x89PNG\r\n\x1a\n....',
   'some other JSON': () => JSON.stringify({ hello: 'world' }),
   'a JSON array': () => '[]',
-  'another version': () => backupText({ v: 2 }),
+  'another version': () => backupText({ v: 3 }),
   'lesson 99': () => backupText({ code: { 99: 'x' } }),
   'lesson "01"': () => backupText({ code: { '01': 'x' } }),
-  '__proto__ as a lesson': () => '{"kind":"mod-lessons-backup","v":1,"code":{"__proto__":"x"},"done":[],"paintings":{}}',
+  '__proto__ as a lesson': () => '{"kind":"mod-lessons-backup","v":2,"code":{"__proto__":"x"},"done":[],"paintings":{}}',
   'code that is not text': () => backupText({ code: { 1: 42 } }),
   'code not an object': () => backupText({ code: ['a'] }),
   'one bad done mark': () => backupText({ done: [1, 'x'] }),
@@ -155,6 +155,25 @@ for (const [name, make] of Object.entries(refused)) {
     assert.equal(read.ok, false);
   });
 }
+
+// work-backup: "Backups made before the renumbering load into the right lessons".
+test('new backups are version 2', () => {
+  assert.equal(JSON.parse(makeBackup(fakeStore({ 'mml:code:2': 'x' }), RULES).text).v, 2);
+});
+
+test('an old backup loads lessons 2-7 into 5-10', () => {
+  const old = JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: { 1: 'hi', 2: '// recipe' }, done: [2], paintings: {} });
+  const read = readBackup(old, RULES);
+  assert.equal(read.ok, true);
+  const to = fakeStore({ 'mml:code:2': 'command' });
+  applyBackup(to, read.backup);
+  assert.deepEqual(work(to), { 'mml:code:1': 'hi', 'mml:code:5': '// recipe', 'mml:done:5': '1' });
+});
+
+test('an old backup naming lesson 8 is refused', () => {
+  assert.equal(readBackup(JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: { 8: 'x' }, done: [], paintings: {} }), RULES).ok, false);
+  assert.equal(readBackup(JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: {}, done: [8], paintings: {} }), RULES).ok, false);
+});
 
 test('a name with spaces at its ends is kept trimmed; 40 characters is allowed', () => {
   const read = readBackup(backupText({ name: '  ' + 'b'.repeat(40) + ' ' }), RULES);

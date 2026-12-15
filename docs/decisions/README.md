@@ -26,3 +26,8 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0018](0018-backup-replaces-review-holds-code-only.md) | Loading a backup replaces all work; a review link holds code and done marks only | accepted |
 | [0019](0019-keep-data-and-a-backup-file.md) | Ask the browser to keep the site's data on the first save, and back up to one JSON file | accepted |
 | [0020](0020-review-page-for-teachers.md) | A review link opens a read-only review page | accepted |
+| [0021](0021-small-steps-and-the-hello-command-lessons.md) | Small steps: three /hello lessons after "Say hello", explore-more extras and a gentle nudge | accepted |
+| [0022](0022-explore-more-links-to-the-kubejs-wiki.md) | "Explore more" links to the KubeJS wiki | accepted |
+| [0023](0023-hello-lessons-use-basicpubliccommand.md) | The /hello lessons use basicPublicCommand, share one script file, and rely on /reload | accepted |
+| [0024](0024-renumbering-moves-saved-work-and-links.md) | Renumbering lessons moves saved work once, and old links and backups follow their lesson | accepted |
+| [0025](0025-first-send-to-game-with-a-grown-up.md) | The setup guide says to do the first "Send to game" with a grown-up | accepted |

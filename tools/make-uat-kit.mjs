@@ -1,5 +1,5 @@
 // Builds the UAT kit: each lesson's download exactly as the site's Download button makes it
-// with the starter code (same zip writer, same lesson data), plus a lesson 7 share link that
+// with the starter code (same zip writer, same lesson data), plus a lesson 10 share link that
 // carries code and a painting. Run: node tools/make-uat-kit.mjs
 import fs from 'node:fs';
 import { LESSONS, TEST_MOD } from '../site/lessons/lessons.js';
@@ -10,7 +10,7 @@ import { makeShareData } from '../site/js/share.js';
 const out = new URL('../docs/uat/', import.meta.url);
 const PREVIEW = 'https://pr-1.minecraft-mod-learning.pages.dev';
 
-// A sample painting for lesson 7: the diamond repainted as a yellow smiley (original art).
+// A sample painting for lesson 10: the diamond repainted as a yellow smiley (original art).
 const Y = '#ffd83d';
 const K = '#000000';
 const O = '#b8860b';
@@ -47,10 +47,10 @@ for (const L of LESSONS) {
   names.push(name);
 }
 
-const code = LESSONS[6].files.find((f) => f.editable).starter.replace("['minecraft:diamond']", "['minecraft:diamond', 'minecraft:apple']");
+const code = LESSONS[9].files.find((f) => f.editable).starter.replace("['minecraft:diamond']", "['minecraft:diamond', 'minecraft:apple']");
 fs.writeFileSync(new URL('test-mod.zip', out), makeZip([{ path: TEST_MOD.path, data: TEST_MOD.code }]));
-const share = await makeShareData({ lesson: 7, code, texture: 'item/diamond', painting: smiley });
-const link = PREVIEW + '/lessons/7.html#s=' + share.data;
+const share = await makeShareData({ lesson: 10, code, texture: 'item/diamond', painting: smiley });
+const link = PREVIEW + '/lessons/10.html#s=' + share.data;
 fs.writeFileSync(new URL('share-link.txt', out), link + '\n');
 console.log(names.join('\n'));
 console.log(link);

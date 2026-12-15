@@ -57,7 +57,7 @@ async function inflateLimited(bytes, limit) {
 // work: { lesson, code, texture?, painting? }. Returns { ok: true, data } or
 // { ok: false, reason: 'too-big' } when the link would pass LINK_LIMIT.
 export async function makeShareData(work) {
-  const obj = { v: 1, lesson: work.lesson, code: work.code };
+  const obj = { v: 2, lesson: work.lesson, code: work.code };
   if (work.texture) obj.texture = work.texture;
   if (work.texture && work.painting) obj.painting = work.painting;
   const data = toBase64Url(await deflate(JSON.stringify(obj)));
@@ -65,12 +65,16 @@ export async function makeShareData(work) {
   return { ok: true, data };
 }
 
+import { oldToNew } from './numbering.js';
+
 const COLOUR = /^#[0-9a-f]{6}$/;
 const isPainting = (p) =>
   Array.isArray(p) && p.length === 256 && p.every((c) => c === null || (typeof c === 'string' && COLOUR.test(c)));
 
-// data: the text after "#s=". expect: { lesson, textures: ['item/diamond', ...] }.
-// Returns { ok: true, work } or { ok: false, reason }.
+// data: the text after "#s=". expect: { lesson, lessons: [n], textures: ['item/diamond', ...] }.
+// Returns { ok: true, work } or { ok: false, reason }; a link for another lesson the site has
+// gives { ok: false, reason: 'wrong-lesson', lesson }. Version 1 links (made before lessons 2-7
+// became 5-10) are read with their lessons' new numbers.
 export async function readShareData(data, expect) {
   if (typeof data !== 'string' || data.length === 0) return { ok: false, reason: 'broken' };
   if (data.length > LINK_LIMIT) return { ok: false, reason: 'too-long' };
@@ -85,10 +89,12 @@ export async function readShareData(data, expect) {
   } catch (e) {
     return { ok: false, reason: 'broken' };
   }
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || obj.v !== 1) return { ok: false, reason: 'broken' };
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || (obj.v !== 1 && obj.v !== 2)) return { ok: false, reason: 'broken' };
   if (typeof obj.code !== 'string' || !Number.isInteger(obj.lesson)) return { ok: false, reason: 'broken' };
-  if (obj.lesson !== expect.lesson) return { ok: false, reason: 'wrong-lesson' };
-  const work = { lesson: obj.lesson, code: obj.code };
+  const lesson = obj.v === 1 ? oldToNew(obj.lesson) : obj.lesson;
+  if (lesson === null || !(expect.lessons || []).includes(lesson)) return { ok: false, reason: 'broken' };
+  if (lesson !== expect.lesson) return { ok: false, reason: 'wrong-lesson', lesson };
+  const work = { lesson, code: obj.code };
   if ('texture' in obj) {
     if (!(expect.textures || []).includes(obj.texture)) return { ok: false, reason: 'broken' };
     work.texture = obj.texture;
@@ -108,7 +114,7 @@ export async function makeReviewData(review) {
   const code = {};
   for (const [n, text] of Object.entries(review.code || {})) if (typeof text === 'string') code[n] = text;
   if (Object.keys(code).length === 0) return { ok: false, reason: 'nothing' };
-  const obj = { v: 1, kind: 'review', code, done: (review.done || []).slice() };
+  const obj = { v: 2, kind: 'review', code, done: (review.done || []).slice() };
   const data = toBase64Url(await deflate(JSON.stringify(obj)));
   if (data.length > LINK_LIMIT) return { ok: false, reason: 'too-big' };
   return { ok: true, data };
@@ -131,19 +137,23 @@ export async function readReviewData(data, expect) {
     return { ok: false, reason: 'broken' };
   }
   const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
-  if (!isObj(obj) || obj.v !== 1 || obj.kind !== 'review' || !isObj(obj.code) || !Array.isArray(obj.done)) {
+  if (!isObj(obj) || (obj.v !== 1 && obj.v !== 2) || obj.kind !== 'review' || !isObj(obj.code) || !Array.isArray(obj.done)) {
     return { ok: false, reason: 'broken' };
   }
+  // Version 1 (before lessons 2-7 became 5-10): read with the new numbers.
+  const map = (n) => (obj.v === 1 ? oldToNew(n) : n);
   const code = {};
   for (const key of Object.keys(obj.code)) {
-    if (!/^[1-9][0-9]*$/.test(key) || !expect.lessons.includes(Number(key))) return { ok: false, reason: 'broken' };
+    const n = /^[1-9][0-9]*$/.test(key) ? map(Number(key)) : null;
+    if (n === null || !expect.lessons.includes(n)) return { ok: false, reason: 'broken' };
     if (typeof obj.code[key] !== 'string') return { ok: false, reason: 'broken' };
-    code[key] = obj.code[key];
+    code[n] = obj.code[key];
   }
   if (Object.keys(code).length === 0) return { ok: false, reason: 'broken' };
   const done = [];
-  for (const n of obj.done) {
-    if (!Number.isInteger(n) || !expect.lessons.includes(n)) return { ok: false, reason: 'broken' };
+  for (const old of obj.done) {
+    const n = Number.isInteger(old) ? map(old) : null;
+    if (n === null || !expect.lessons.includes(n)) return { ok: false, reason: 'broken' };
     if (!done.includes(n)) done.push(n);
   }
   return { ok: true, review: { code, done } };

@@ -60,3 +60,37 @@ test('a script that runs on joining also says to leave the world and join it aga
   const s7 = nextStep([{ path: 'kubejs/server_scripts/lesson7_repaint.js', data: join }, { path: 'kubejs/assets/minecraft/textures/item/diamond.png', data: new Uint8Array(1) }]);
   assert.match(s7, /F3\+T.*\/reload.*leave the world and join it again/);
 });
+
+// script-editor: "The next step names the command to type".
+test('a command script says /reload, then each command by name, and not to leave the world', () => {
+  const hello = "ServerEvents.basicPublicCommand('hello', event => {})";
+  const s2 = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: hello }]);
+  assert.match(s2, /\/reload.*\/hello/);
+  assert.doesNotMatch(s2, /leave|join/);
+  const two = hello + '\nServerEvents.basicPublicCommand("bye", event => {})\n' + hello;
+  const sBye = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: two }]);
+  assert.match(sBye, /\/reload.*\/hello.*\/bye/);
+  assert.equal(sBye.match(/\/hello/g).length, 1, 'each command once');
+});
+
+test('a command in a comment is not named', () => {
+  const code = "ServerEvents.basicPublicCommand('hello', event => {})\n// ServerEvents.basicPublicCommand('bye', event => {})\n/* ServerEvents.basicPublicCommand('old', e => {}) */";
+  const s = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: code }]);
+  assert.match(s, /\/hello/);
+  assert.doesNotMatch(s, /\/bye|\/old/);
+});
+
+test('a command script that also reacts to joining still says to rejoin', () => {
+  const both = "ServerEvents.basicPublicCommand('hello', event => {})\nPlayerEvents.loggedIn(event => {})";
+  const s = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: both }]);
+  assert.match(s, /\/reload.*\/hello/);
+  assert.match(s, /leave the world and join it again/);
+});
+
+test('with a startup script, restart comes before the commands', () => {
+  const s = nextStep([
+    { path: 'kubejs/startup_scripts/lesson6_ruby.js', data: "StartupEvents.registry('item', event => {})" },
+    { path: 'kubejs/server_scripts/lesson2_hello.js', data: "ServerEvents.basicPublicCommand('hello', event => {})" },
+  ]);
+  assert.match(s, /Restart Minecraft.*\/hello/);
+});
