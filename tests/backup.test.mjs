@@ -44,8 +44,9 @@ test('round trip: code, done marks, paintings and name come back into an empty b
     'mml:paint-last': 'item/diamond',
     'mml:name': 'Alex',
   });
-  const text = makeBackup(from, RULES);
-  const read = readBackup(text, RULES);
+  const made = makeBackup(from, RULES);
+  assert.equal(made.ok, true);
+  const read = readBackup(made.text, RULES);
   assert.equal(read.ok, true);
   const to = fakeStore();
   assert.equal(applyBackup(to, read.backup), true);
@@ -56,7 +57,7 @@ test('round trip: code, done marks, paintings and name come back into an empty b
 });
 
 test('a backup with nothing saved loads as all starter code', () => {
-  const read = readBackup(makeBackup(fakeStore(), RULES), RULES);
+  const read = readBackup(makeBackup(fakeStore(), RULES).text, RULES);
   assert.equal(read.ok, true);
   const to = fakeStore({ 'mml:code:2': 'mine', 'mml:done:2': '1' });
   applyBackup(to, read.backup);
@@ -83,6 +84,37 @@ test('a write that fails part-way puts the old work back', () => {
   assert.equal(to.get('mml:loaded'), null);
 });
 
+test('one very long lesson still makes a backup that loads', () => {
+  const from = fakeStore({ 'mml:code:2': 'b'.repeat(70000) });
+  const made = makeBackup(from, RULES);
+  assert.equal(made.ok, true);
+  const read = readBackup(made.text, RULES);
+  assert.equal(read.ok, true);
+  const to = fakeStore();
+  applyBackup(to, read.backup);
+  assert.equal(to.get('mml:code:2').length, 70000);
+});
+
+test('too much code: no backup is made, and the longest lesson is named', () => {
+  const from = fakeStore({ 'mml:code:1': 'a'.repeat(200000), 'mml:code:3': 'c'.repeat(900000) });
+  assert.deepEqual(makeBackup(from, RULES), { ok: false, reason: 'too-big', lesson: 3 });
+});
+
+test('blocked storage with an empty backup still reports that nothing loaded', () => {
+  const to = fakeStore({}, { failOn: () => true });
+  const read = readBackup(backupText({}), RULES);
+  assert.equal(read.ok, true);
+  assert.equal(applyBackup(to, read.backup), false);
+});
+
+test('the "loaded" mark failing puts the old work back', () => {
+  const before = { 'mml:code:2': 'old two' };
+  const to = fakeStore(before, { failOn: (k) => k === 'mml:loaded' });
+  const read = readBackup(backupText({ code: { 1: 'one' } }), RULES);
+  assert.equal(applyBackup(to, read.backup), false);
+  assert.deepEqual(work(to), before);
+});
+
 test('blocked storage: nothing loads and nothing is lost', () => {
   const to = fakeStore({}, { failOn: () => true });
   const read = readBackup(backupText({ code: { 1: 'one' } }), RULES);
@@ -103,7 +135,6 @@ const refused = {
   'lesson "01"': () => backupText({ code: { '01': 'x' } }),
   '__proto__ as a lesson': () => '{"kind":"mod-lessons-backup","v":1,"code":{"__proto__":"x"},"done":[],"paintings":{}}',
   'code that is not text': () => backupText({ code: { 1: 42 } }),
-  'code over 64,000 characters': () => backupText({ code: { 1: 'a'.repeat(64001) } }),
   'code not an object': () => backupText({ code: ['a'] }),
   'one bad done mark': () => backupText({ done: [1, 'x'] }),
   'done mark for lesson 99': () => backupText({ done: [99] }),

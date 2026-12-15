@@ -788,6 +788,24 @@ await check('backup: the home page says what it holds; Save a backup downloads a
   await ctx.close();
 });
 
+await check('backup: with nothing saved a backup still downloads; too much code makes none and names the lesson', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup', exact: true }).click()]);
+  const empty = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  assert.deepEqual([empty.code, empty.done, empty.paintings, empty.name], [{}, [], {}, undefined]);
+  await page.evaluate(() => { localStorage.setItem('mml:code:1', 'a'.repeat(100000)); localStorage.setItem('mml:code:3', 'c'.repeat(950000)); });
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await page.getByRole('button', { name: 'Save a backup', exact: true }).click();
+  await page.waitForSelector('.keep-out .note');
+  assert.match(await page.textContent('.keep-out'), /too big/);
+  assert.match(await page.textContent('.keep-out'), /lesson 3/i);
+  await page.waitForTimeout(300);
+  assert.equal(downloaded, false);
+  await ctx.close();
+});
+
 const loadBackup = async (page, file) => {
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Load a backup', exact: true }).click()]);
   await chooser.setFiles(file);
@@ -953,7 +971,8 @@ await check('review page: lessons in order, done marks, read-only code; nothing 
   await page.waitForSelector('article.review-lesson');
   assert.equal((await reviewOf(page))[2].code, '// my item\n');
   assert.ok(new URL(page.url()).hash.startsWith('#r='));
-  assert.ok(requested.slice(sent).every((u) => !u.includes('r=')), 'the server never saw the review data');
+  const data = reviewLink.split('#r=')[1];
+  assert.ok(requested.slice(sent).every((u) => !u.includes(data.slice(0, 20)) && !u.includes('student') && !u.includes('my%20item')), 'the server never saw the review data');
   assert.equal(await snapshot(), before);
   await page.goto(base + 'lessons/3.html');
   assert.equal(await page.locator('textarea.code-input').inputValue(), '// parent code\n');
