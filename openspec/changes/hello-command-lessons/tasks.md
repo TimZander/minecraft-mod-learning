@@ -44,5 +44,5 @@
 
 ## 6. Owner check
 
-- [ ] 6.1 The builder checks the preview first: lesson 2 opens, Send to game is there, the home page lists ten lessons
-- [ ] 6.2 In the game, one question: on the preview's lesson 2, press Send to game, type `/reload` and then `/hello` without leaving the world. Does the chat show the message?
+- [ ] 6.1 The builder checks the preview first: lesson 2 opens, Send to game is there, the home page lists ten lessons — not done: the proxy here blocks pages.dev; the browser bench and CI cover the same pages
+- [ ] 6.2 In the game, one question: on the preview's lesson 2, press Send to game, type `/reload` and then `/hello` without leaving the world. Does the chat show the message? — not done: the owner can't play now and chose to merge first (2026-12-15); he checks it next time he plays, and a no goes through a spec fix
