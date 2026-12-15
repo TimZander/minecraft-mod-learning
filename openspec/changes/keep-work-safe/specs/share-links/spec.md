@@ -7,7 +7,8 @@
 The home page SHALL have a "Share for review" button that makes a link to the review page
 holding the code of every lesson whose saved code differs from its starter code, and which
 lessons are marked done, encoded in base64url after `#r=`. It SHALL copy the link like a lesson
-share link. The link SHALL NOT hold his name or paintings.
+share link. The link SHALL NOT hold his name or paintings. A review link is not a lesson share
+link: the rules for opening a share link don't apply to it.
 
 #### Scenario: Making a review link
 
@@ -15,10 +16,24 @@ share link. The link SHALL NOT hold his name or paintings.
   review"
 - **THEN** a link to the review page is copied, and the page says it was copied
 
+#### Scenario: Clipboard refused
+
+- **WHEN** the learner presses "Share for review" and the browser refuses clipboard access
+- **THEN** the page shows the link selected in a box and asks him to copy it
+
 #### Scenario: Nothing changed yet
 
 - **WHEN** the learner presses "Share for review" with no lesson changed from its starter code
 - **THEN** no link is copied, and the page says there is no changed code to share yet
+
+### Requirement: The home page says who can read a review link
+
+Next to "Share for review" the home page SHALL say that anyone with the link can read his code.
+
+#### Scenario: Who can read it
+
+- **WHEN** the learner opens the home page
+- **THEN** next to "Share for review" it says that anyone with the link can read his code
 
 ### Requirement: A review link has a size limit
 
@@ -41,8 +56,8 @@ the starter code. The page SHALL say that reading it changes nothing in this bro
 #### Scenario: A teacher opens the link
 
 - **WHEN** a teacher opens a review link holding lessons 1 and 3, with lesson 1 marked done
-- **THEN** the page shows lesson 1 as done with its code, lesson 3 with its code, and the other
-  lessons as not changed
+- **THEN** the page shows lesson 1 as done with its code, lesson 3 with its code, the other
+  lessons as not changed, and a note that reading it changes nothing in this browser
 
 #### Scenario: Code can't be edited there
 
@@ -65,6 +80,22 @@ reload or bookmark the page.
 
 - **WHEN** the reviewer reloads the review page
 - **THEN** it shows the same work again
+
+#### Scenario: A second link in the same tab
+
+- **WHEN** a teacher has one student's review link open and pastes another student's review
+  link into the same tab
+- **THEN** the page shows the second student's work only
+
+### Requirement: Review data stays out of server requests
+
+The reviewed work SHALL travel only in the part of the link after `#`, and the site SHALL make
+no request to build or open a review link.
+
+#### Scenario: Opening a review link
+
+- **WHEN** someone opens a review link
+- **THEN** the request to the site holds no part of the shared code
 
 ### Requirement: Review code is shown, never run
 
