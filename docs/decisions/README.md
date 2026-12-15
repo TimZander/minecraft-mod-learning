@@ -6,3 +6,20 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 
 | No. | Decision | Status |
 |---|---|---|
+| [0001](0001-teach-with-kubejs-scripts.md) | Teach programming with KubeJS scripts | accepted |
+| [0002](0002-minecraft-1-21-1-neoforge-curseforge.md) | Target Minecraft 1.21.1 with NeoForge, installed through CurseForge | accepted |
+| [0003](0003-static-site-on-cloudflare-pages.md) | A plain static site on Cloudflare Pages | accepted |
+| [0004](0004-seven-lessons.md) | Start with seven lessons, adding mob drops and repainting | accepted |
+| [0005](0005-progress-in-one-browser.md) | Keep progress in one browser, with no account | accepted |
+| [0006](0006-colour-highlighting-v1.md) | Colour the code in the editor from version 1 | accepted |
+| [0007](0007-one-hint-per-challenge.md) | Give each challenge one hint and no answer | accepted |
+| [0008](0008-pixel-painter-for-vanilla-textures.md) | Paint new looks for vanilla items and blocks in the page | accepted |
+| [0009](0009-learner-types-own-name.md) | The learner types his own name, kept in his browser | accepted |
+| [0010](0010-share-as-base64-link.md) | Share mods as a base64url link | accepted |
+| [0011](0011-mob-drops-use-entityevents-drops.md) | Mob drops use EntityEvents.drops, checked against the KubeJS 2101 source | accepted |
+| [0012](0012-tests-with-node-test-and-a-browser-bench.md) | Unit tests with node --test; a Playwright browser bench outside CI | superseded by [0015](0015-browser-bench-in-ci.md) (CI part) |
+| [0013](0013-ci-recipes-previews-and-a-test-workflow.md) | Previews from TimZander/ci-recipes; production deployed by a workflow after the tests | accepted |
+| [0014](0014-owner-answers-open-questions.md) | The owner keeps every assumption in the change's open questions | accepted |
+| [0015](0015-browser-bench-in-ci.md) | Run the browser bench in CI, with one pinned Playwright installed unsaved | accepted |
+| [0016](0016-send-to-game-with-file-system-access.md) | "Send to game" writes lesson files straight into the profile folder | accepted |
+| [0017](0017-stay-on-1-21-1-for-now.md) | Stay on Minecraft 1.21.1 for now, not 26.1.2 or 26.2 | accepted |
