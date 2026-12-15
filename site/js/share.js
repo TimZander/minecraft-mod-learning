@@ -99,3 +99,52 @@ export async function readShareData(data, expect) {
   }
   return { ok: true, work };
 }
+
+// Review links (share-links, "All changed lessons can be shared for review"): every changed
+// lesson's code and the done marks, after "#r=" on review.html. Never his name or paintings.
+// review: { code: { "<n>": text }, done: [n] }. Returns { ok: true, data } or
+// { ok: false, reason: 'nothing' | 'too-big' }.
+export async function makeReviewData(review) {
+  const code = {};
+  for (const [n, text] of Object.entries(review.code || {})) if (typeof text === 'string') code[n] = text;
+  if (Object.keys(code).length === 0) return { ok: false, reason: 'nothing' };
+  const obj = { v: 1, kind: 'review', code, done: (review.done || []).slice() };
+  const data = toBase64Url(await deflate(JSON.stringify(obj)));
+  if (data.length > LINK_LIMIT) return { ok: false, reason: 'too-big' };
+  return { ok: true, data };
+}
+
+// data: the text after "#r=". expect: { lessons: [n] }. Returns { ok: true, review } or
+// { ok: false, reason }.
+export async function readReviewData(data, expect) {
+  if (typeof data !== 'string' || data.length === 0) return { ok: false, reason: 'empty' };
+  if (data.length > LINK_LIMIT) return { ok: false, reason: 'too-long' };
+  const bytes = fromBase64Url(data);
+  if (!bytes) return { ok: false, reason: 'broken' };
+  const text = await inflateLimited(bytes, DATA_LIMIT);
+  if (text === 'too-big') return { ok: false, reason: 'too-big' };
+  if (text === null) return { ok: false, reason: 'broken' };
+  let obj;
+  try {
+    obj = JSON.parse(text);
+  } catch (e) {
+    return { ok: false, reason: 'broken' };
+  }
+  const isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+  if (!isObj(obj) || obj.v !== 1 || obj.kind !== 'review' || !isObj(obj.code) || !Array.isArray(obj.done)) {
+    return { ok: false, reason: 'broken' };
+  }
+  const code = {};
+  for (const key of Object.keys(obj.code)) {
+    if (!/^[1-9][0-9]*$/.test(key) || !expect.lessons.includes(Number(key))) return { ok: false, reason: 'broken' };
+    if (typeof obj.code[key] !== 'string') return { ok: false, reason: 'broken' };
+    code[key] = obj.code[key];
+  }
+  if (Object.keys(code).length === 0) return { ok: false, reason: 'broken' };
+  const done = [];
+  for (const n of obj.done) {
+    if (!Number.isInteger(n) || !expect.lessons.includes(n)) return { ok: false, reason: 'broken' };
+    if (!done.includes(n)) done.push(n);
+  }
+  return { ok: true, review: { code, done } };
+}

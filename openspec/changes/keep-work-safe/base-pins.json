@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "pins": {
+    "share-links": {
+      "All changed lessons can be shared for review": null,
+      "The home page says who can read a review link": null,
+      "A review link has a size limit": null,
+      "The review page shows the work read-only": null,
+      "Reviewing changes nothing saved": null,
+      "Review data stays out of server requests": null,
+      "Review code is shown, never run": null,
+      "Broken review links fail safely": null
+    },
+    "work-backup": {
+      "The site asks the browser to keep its data": null,
+      "All work can be saved to a backup file": null,
+      "A backup too big to load is not made": null,
+      "A backup can be loaded after asking": null,
+      "A backup that can't be saved leaves the old work": null,
+      "A bad backup file changes nothing": null,
+      "A backup's contents follow the site's rules": null,
+      "Loaded code is shown, never run": null
+    }
+  }
+}

@@ -452,7 +452,7 @@ await check('attack link refused: a painting on a lesson without a painter', asy
 // Bench: 1024 px wide, no sideways scroll, body text at least 16 px. And no other hosts.
 const bench = [];
 await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host only', async () => {
-  const pages = ['index.html', 'setup.html', ...[1, 2, 3, 4, 5, 6, 7].map((n) => 'lessons/' + n + '.html')];
+  const pages = ['index.html', 'setup.html', 'review.html', ...[1, 2, 3, 4, 5, 6, 7].map((n) => 'lessons/' + n + '.html')];
   const { ctx, page } = await newPage();
   for (const p of pages) {
     await page.goto(base + p);
@@ -714,6 +714,308 @@ await check('send: the setup guide sends the test mod, and lesson 1 then reuses 
   await l1.getByText('Sent to your game (P): lesson1_hello.js.').waitFor();
   await c4.close();
 });
+
+// ---------- keep-work-safe ----------
+
+// work-backup: "The site asks the browser to keep its data". The stub records, at each
+// persist() call, the code saved for lesson 3 then, to show the save came first.
+const PERSIST_STUB = (mode) => {
+  window.__persist = [];
+  const s = {
+    persisted: () => Promise.resolve(mode === 'granted'),
+    persist: () => {
+      window.__persist.push(localStorage.getItem('mml:code:3'));
+      return mode === 'never' ? new Promise(() => {}) : Promise.resolve(false);
+    },
+  };
+  Object.defineProperty(Navigator.prototype, 'storage', { configurable: true, get: () => (mode === 'missing' ? undefined : s) });
+};
+for (const mode of ['refused', 'never', 'granted', 'missing']) {
+  await check('persist (' + mode + '): first edit is saved first; asked at most once; no errors', async () => {
+    const { ctx, page } = await newPage();
+    await ctx.addInitScript(PERSIST_STUB, mode);
+    await page.goto(base + 'lessons/3.html');
+    const ta = page.locator('textarea.code-input');
+    await ta.click();
+    await page.keyboard.type('// one');
+    await page.keyboard.type(' two');
+    await page.waitForTimeout(100);
+    const saved = await page.evaluate(() => localStorage.getItem('mml:code:3'));
+    assert.match(saved, /one two/);
+    const calls = await page.evaluate(() => window.__persist);
+    if (mode === 'granted' || mode === 'missing') assert.deepEqual(calls, []);
+    else {
+      assert.equal(calls.length, 1, 'asked once');
+      assert.notEqual(calls[0], null, 'the edit was saved before asking');
+    }
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+}
+await check('persist: only picking a painter choice does not ask', async () => {
+  const { ctx, page } = await newPage();
+  await ctx.addInitScript(PERSIST_STUB, 'refused');
+  await page.goto(base + 'lessons/7.html');
+  await page.selectOption('.painter-pick select', 'block/dirt');
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.evaluate(() => window.__persist), []);
+  await ctx.close();
+});
+
+// work-backup: save, load, refuse.
+const WORK = {
+  'mml:code:1': "PlayerEvents.loggedIn(event => {\n  event.player.tell('Backed up!')\n})\n",
+  'mml:code:4': '// my wand\n',
+  'mml:done:1': '1',
+  'mml:paint:item/diamond': JSON.stringify(Object.assign(new Array(256).fill(null), { 5: '#d01c32' })),
+  'mml:name': 'Alex',
+};
+const setWork = (page, work) => page.evaluate((w) => { for (const [k, v] of Object.entries(w)) localStorage.setItem(k, v); }, work);
+let backupPath = null;
+await check('backup: the home page says what it holds; Save a backup downloads a dated file', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  assert.match(await page.textContent('main'), /holds your code, done marks, paintings and name/);
+  await setWork(page, WORK);
+  await page.reload();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup', exact: true }).click()]);
+  const today = await page.evaluate(() => { const d = new Date(); const p = (x) => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); });
+  assert.equal(dl.suggestedFilename(), 'mod-lessons-backup-' + today + '.json');
+  backupPath = path.join(fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'bench-')), dl.suggestedFilename());
+  await dl.saveAs(backupPath);
+  assert.equal(JSON.parse(fs.readFileSync(backupPath, 'utf8')).name, 'Alex');
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+await check('backup: with nothing saved a backup still downloads; too much code makes none and names the lesson', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup', exact: true }).click()]);
+  const empty = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  assert.deepEqual([empty.code, empty.done, empty.paintings, empty.name], [{}, [], {}, undefined]);
+  await page.evaluate(() => { localStorage.setItem('mml:code:1', 'a'.repeat(100000)); localStorage.setItem('mml:code:3', 'c'.repeat(950000)); });
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await page.getByRole('button', { name: 'Save a backup', exact: true }).click();
+  await page.waitForSelector('.keep-out .note');
+  assert.match(await page.textContent('.keep-out'), /too big/);
+  assert.match(await page.textContent('.keep-out'), /lesson 3/i);
+  await page.waitForTimeout(300);
+  assert.equal(downloaded, false);
+  await ctx.close();
+});
+
+const loadBackup = async (page, file) => {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Load a backup', exact: true }).click()]);
+  await chooser.setFiles(file);
+  await page.waitForSelector('.keep-out .note');
+};
+await check('backup: loading into an empty browser brings everything back, after a warning', async () => {
+  const { ctx, page } = await newPage();
+  const seen = dialogs(page, [true]);
+  await page.goto(base + 'index.html');
+  await loadBackup(page, backupPath);
+  assert.match(seen[0], /will be lost/);
+  assert.match(await page.textContent('.keep-out'), /loaded/i);
+  assert.equal(await page.textContent('#greeting'), 'Hi, Alex!');
+  assert.match(await page.textContent('[data-lesson-item="1"]'), /done/);
+  await page.goto(base + 'lessons/4.html');
+  assert.equal(await page.locator('textarea.code-input').inputValue(), WORK['mml:code:4']);
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:item/diamond')), WORK['mml:paint:item/diamond']);
+  await ctx.close();
+});
+await check('backup: loading replaces newer work; declining changes nothing', async () => {
+  const { ctx, page } = await newPage();
+  const seen = dialogs(page, [false, true]);
+  await page.goto(base + 'index.html');
+  await setWork(page, { 'mml:code:5': '// newer\n', 'mml:name': 'Sam' });
+  await page.reload();
+  await loadBackup(page, backupPath);
+  assert.equal(seen.length, 1);
+  assert.match(await page.textContent('.keep-out'), /stays/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:5')), '// newer\n');
+  await page.evaluate(() => { document.querySelector('.keep-out').textContent = ''; });
+  await loadBackup(page, backupPath);
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:5')), null);
+  await page.goto(base + 'lessons/5.html');
+  const starter = await page.evaluate(async () => (await import('./../lessons/lessons.js')).LESSONS[4].files.find((f) => f.editable).starter);
+  assert.equal(await page.locator('textarea.code-input').inputValue(), starter);
+  await ctx.close();
+});
+await check('backup: a lesson open in another tab shows the loaded code', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/4.html');
+  await page.locator('textarea.code-input').fill('// old tab\n');
+  const home = await ctx.newPage();
+  home.on('dialog', (d) => d.accept());
+  await home.goto(base + 'index.html');
+  await loadBackup(home, backupPath);
+  await page.waitForFunction((want) => document.querySelector('textarea.code-input')?.value === want, WORK['mml:code:4']);
+  await page.locator('textarea.code-input').press('End');
+  await page.keyboard.type('x');
+  assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:4')), WORK['mml:code:4'] + 'x');
+  await ctx.close();
+});
+const tmpFile = (name, text) => { const p = path.join(fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'bench-')), name); fs.writeFileSync(p, text); return p; };
+for (const [name, text] of [
+  ['a text file', 'hello, this is not a backup'],
+  ['lesson 99', JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: { 99: 'x' }, done: [], paintings: {} })],
+  ['a painting of 255 cells', JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: {}, done: [], paintings: { 'item/diamond': new Array(255).fill('#ff0000') } })],
+]) {
+  await check('backup refused: ' + name + ', with no question and no change', async () => {
+    const { ctx, page } = await newPage();
+    const seen = dialogs(page, [true]);
+    await page.goto(base + 'index.html');
+    await setWork(page, { 'mml:code:2': '// mine\n' });
+    await loadBackup(page, tmpFile('x.json', text));
+    assert.match(await page.textContent('.keep-out'), /isn't a backup/);
+    assert.deepEqual(seen, []);
+    assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:2')), '// mine\n');
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+}
+await check('backup: HTML in code and name stays text', async () => {
+  const evil = '<img src=x onerror=alert(1)>';
+  const { ctx, page } = await newPage();
+  dialogs(page, [true]);
+  await page.goto(base + 'index.html');
+  await loadBackup(page, tmpFile('evil.json', JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: { 2: evil }, done: [], paintings: {}, name: evil })));
+  assert.equal(await page.textContent('#greeting'), 'Hi, ' + evil + '!');
+  await page.goto(base + 'lessons/2.html');
+  assert.equal(await page.locator('textarea.code-input').inputValue(), evil);
+  assert.equal(await page.$$eval('img', (i) => i.length), 0);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+await check('backup: blocked storage says it could not be loaded', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [true]);
+  await ctx.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+  });
+  await page.goto(base + 'index.html');
+  await loadBackup(page, backupPath);
+  assert.match(await page.textContent('.keep-out'), /couldn't be loaded/);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+// share-links: review links.
+let reviewLink = null;
+await check('review: Share for review copies a link; the page says who can read it', async () => {
+  const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await page.goto(base + 'index.html');
+  assert.match(await page.textContent('main'), /Anyone with the link can read your code/);
+  await setWork(page, { 'mml:code:1': '// student one\n', 'mml:code:3': '// my item\n', 'mml:done:1': '1', 'mml:name': 'Alex' });
+  await page.reload();
+  await page.getByRole('button', { name: 'Share for review', exact: true }).click();
+  await page.waitForSelector('.keep-out .note');
+  assert.match(await page.textContent('.keep-out'), /copied/i);
+  reviewLink = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(reviewLink, /\/review\.html#r=[A-Za-z0-9_-]+$/);
+  await ctx.close();
+});
+await check('review: clipboard refused shows the link to copy by hand', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  await setWork(page, { 'mml:code:1': '// x\n' });
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); });
+  await page.getByRole('button', { name: 'Share for review', exact: true }).click();
+  await page.waitForSelector('.share-link');
+  assert.match(await page.inputValue('.share-link'), /review\.html#r=/);
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'share-link');
+  await ctx.close();
+});
+await check('review: nothing changed, or too big, makes no link and says so', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  await setWork(page, { 'mml:done:2': '1' });
+  await page.getByRole('button', { name: 'Share for review', exact: true }).click();
+  await page.waitForSelector('.keep-out .note');
+  assert.match(await page.textContent('.keep-out'), /no changed code/);
+  await page.evaluate(() => { const a = new Uint8Array(15000); crypto.getRandomValues(a); localStorage.setItem('mml:code:1', [...a].map((b) => b.toString(16).padStart(2, '0')).join('')); });
+  await page.getByRole('button', { name: 'Share for review', exact: true }).click();
+  await page.waitForFunction(() => /too big/.test(document.querySelector('.keep-out').textContent));
+  assert.match(await page.textContent('.keep-out'), /its own page/);
+  assert.equal(await page.$$eval('.share-link', (x) => x.length), 0);
+  await ctx.close();
+});
+const reviewOf = (page) => page.$$eval('article.review-lesson', (as) => as.map((a) => ({
+  n: a.dataset.lesson, done: !!a.querySelector('.done-mark'), code: a.querySelector('pre.review-code')?.textContent ?? null,
+})));
+await check('review page: lessons in order, done marks, read-only code; nothing saved changes; reload works', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'index.html');
+  await setWork(page, { 'mml:code:3': '// parent code\n', 'mml:name': 'Dad' });
+  const snapshot = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  const before = await snapshot();
+  const sent = requested.length;
+  await page.goto(reviewLink);
+  await page.waitForSelector('article.review-lesson');
+  const r = await reviewOf(page);
+  assert.deepEqual(r.map((x) => x.n), ['1', '2', '3', '4', '5', '6', '7']);
+  assert.equal(r[0].done, true);
+  assert.equal(r[0].code, '// student one\n');
+  assert.equal(r[2].code, '// my item\n');
+  assert.equal(r[1].code, null);
+  assert.match(await page.textContent('article.review-lesson[data-lesson="2"]'), /Not changed/);
+  assert.match(await page.textContent('main'), /changes nothing/);
+  assert.doesNotMatch(await page.textContent('main'), /Alex/);
+  assert.equal(await page.$$eval('textarea, [contenteditable]', (x) => x.length), 0);
+  await page.click('article.review-lesson[data-lesson="3"] pre');
+  await page.keyboard.type('zzz');
+  assert.equal((await reviewOf(page))[2].code, '// my item\n');
+  await page.reload();
+  await page.waitForSelector('article.review-lesson');
+  assert.equal((await reviewOf(page))[2].code, '// my item\n');
+  assert.ok(new URL(page.url()).hash.startsWith('#r='));
+  const data = reviewLink.split('#r=')[1];
+  assert.ok(requested.slice(sent).every((u) => !u.includes(data.slice(0, 20)) && !u.includes('student') && !u.includes('my%20item')), 'the server never saw the review data');
+  assert.equal(await snapshot(), before);
+  await page.goto(base + 'lessons/3.html');
+  assert.equal(await page.locator('textarea.code-input').inputValue(), '// parent code\n');
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+await check('review page: a second link in the same tab replaces the first', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(reviewLink);
+  await page.waitForSelector('article.review-lesson');
+  await page.goto(base + 'review.html#r=' + enc({ v: 1, kind: 'review', code: { 2: '// second student\n' }, done: [] }));
+  await page.waitForFunction(() => document.querySelector('article.review-lesson[data-lesson="2"] pre') !== null);
+  const r = await reviewOf(page);
+  assert.equal(r[1].code, '// second student\n');
+  assert.equal(r[0].code, null);
+  assert.equal(r[0].done, false);
+  await ctx.close();
+});
+await check('review page: HTML in code stays text', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'review.html#r=' + enc({ v: 1, kind: 'review', code: { 2: '<img src=x onerror=alert(1)>' }, done: [] }));
+  await page.waitForSelector('pre.review-code');
+  assert.equal((await reviewOf(page))[1].code, '<img src=x onerror=alert(1)>');
+  assert.equal(await page.$$eval('img', (i) => i.length), 0);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+for (const [name, make, says] of [
+  ['cut off', () => reviewLink.slice(0, -30), /didn't work/],
+  ['lesson 99', () => base + 'review.html#r=' + enc({ v: 1, kind: 'review', code: { 99: 'x' }, done: [] }), /didn't work/],
+  ['a lesson share link', () => base + 'review.html#r=' + shareLink.split('#s=')[1], /didn't work/],
+  ['no data', () => base + 'review.html', /Open this page from a review link/],
+  ['empty data', () => base + 'review.html#r=', /Open this page from a review link/],
+]) {
+  await check('review page refused: ' + name, async () => {
+    const { ctx, page } = await newPage();
+    await page.goto(make());
+    await page.waitForFunction((re) => new RegExp(re).test(document.querySelector('main').textContent), says.source);
+    assert.equal(await page.$$eval('pre', (x) => x.length), 0);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+}
 
 await browser.close();
 server.close();
