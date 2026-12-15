@@ -68,7 +68,8 @@ renumbering.
 - **Lessons 8, 9 and 10 get new idea cards** ("Each idea is taught once"). Lesson 3 now teaches
   *List* (with counting from 0 and `.length`) and *Variable*; lesson 4 *Random number*.
   - Lesson 8 "Item rain" keeps *Loop*; *Counting variable* becomes *The loop's counter* (the
-    `i` a `for` loop counts with; the text says variables came in lesson 3).
+    `i` a `for` loop counts with; Scratch "change [i] by (1)", as today; the text says
+    variables came in lesson 3).
   - Lesson 9 "Mob drops" keeps *If*: lesson 3's starter has one working `if`, explained only by
     its comment, and lesson 9's explanation says he met one there;
     *Random numbers* becomes *Comparing numbers* (Scratch "( ) < ( )"), and the explanation
@@ -101,6 +102,8 @@ renumbering.
   the words typed after `/hello` (try `/hello pizza`). Lesson 3: other things a list can do
   (`messages.push('…')` adds one at the end, `messages.indexOf('…')` finds one). Lesson 4: `Math.round` and `Math.max`. Each links to where to read
   more (open question 1).
+- **Command names for the next step** come from the code: every
+  `ServerEvents.basicPublicCommand('name'` or `("name"`, in order, each once.
 - **The nudge.** No note when storage is blocked (nothing is marked done and going on couldn't be
   remembered). Otherwise a note at the top of lesson `n` when `mml:done:<n-1>` isn't `'1'` and
   `mml:skip:<n>` isn't set: "Lesson N−1 comes first. Each lesson builds on the one before. Go to
@@ -118,7 +121,10 @@ renumbering.
   running it twice gives the same result. If the record can't be written (storage full),
   nothing is changed and the next page tries again. Two tabs moving at the same moment: a tab
   that finds the record rewrites from it, and two tabs that both start before either writes the
-  record compute the same result from the same old keys; the only bad order (a tab reading the
+  record compute the same result from the same old keys. While the record exists (the move
+  didn't finish), pages retry it first; if it still can't finish, they treat storage as
+  blocked for lesson work (the usual "isn't letting the site save" note), so nothing reads
+  half-moved keys and no edit is made that a later retry would overwrite; the only bad order (a tab reading the
   keys after another has rewritten them but before the record is visible to it) needs two page
   loads within the same few milliseconds, and is accepted. A new browser has nothing to move and just gets the
   marker. Paintings are keyed by texture and don't move. A page of the old site left open in a

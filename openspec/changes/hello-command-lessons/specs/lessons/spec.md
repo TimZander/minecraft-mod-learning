@@ -27,8 +27,8 @@ ask for a second command.
 Lesson 3, "A list of messages", SHALL start from lesson 2's `/hello` command with a list of at
 least three messages added, so each `/hello` says the next message in the list and, after the
 last one, starts again from the first. Lesson 3 SHALL explain how many items a list has
-(`.length`), which lesson 4 uses. Lessons 3 and 4's steps SHALL say to type `/reload` and then
-`/hello`, and never to leave the world.
+(`.length`), which lesson 4 uses. Its steps SHALL say to type `/reload` and then `/hello`, and
+never to leave the world.
 
 #### Scenario: Four hellos
 
@@ -45,7 +45,8 @@ last one, starts again from the first. Lesson 3 SHALL explain how many items a l
 ### Requirement: Lesson 4 picks a message at random
 
 Lesson 4, "A surprise message", SHALL start from lesson 3's list of messages, with each
-`/hello` saying a message picked at random from the list instead of the next one.
+`/hello` saying a message picked at random from the list instead of the next one. Its steps
+SHALL say to type `/reload` and then `/hello`, and never to leave the world.
 
 #### Scenario: Many hellos
 
@@ -108,7 +109,7 @@ it, and link to where to read more. No lesson SHALL need anything only an Explor
 
 When the learner opens a lesson while the lesson before it isn't marked done, the page SHALL
 show a note above the lesson asking whether to finish that lesson first, with a link to it and
-a button to go on. Going on SHALL hide the note for that lesson in this browser. Nothing SHALL
+a way to go on anyway. Going on SHALL hide the note for that lesson in this browser. Nothing SHALL
 stop him opening or using any lesson. When the browser blocks local storage there SHALL be no
 note.
 
@@ -120,7 +121,7 @@ note.
 
 #### Scenario: Going on anyway
 
-- **WHEN** the learner presses the button to go on, and later opens lesson 3 again
+- **WHEN** the learner chooses to go on, and later opens lesson 3 again
 - **THEN** the note is gone both times
 
 #### Scenario: Storage blocked
@@ -135,9 +136,10 @@ note.
 
 ### Requirement: Saved work follows its lesson
 
-The first time the site opens in a browser holding code or done marks saved before lessons 2–7
-became lessons 5–10, it SHALL move them to their lesson's new number, once, so each lesson keeps
-his work.
+The first time the home page or a lesson page opens in a browser holding code or done marks
+saved before lessons 2–7 became lessons 5–10, the site SHALL move them to their lesson's new
+number, once, so each lesson keeps his work. Until a move has finished, pages SHALL NOT use or
+change saved lesson work.
 
 #### Scenario: A recipe made before
 
@@ -153,9 +155,9 @@ his work.
 
 #### Scenario: Storage full during the move
 
-- **WHEN** the browser won't save while his work is being moved
-- **THEN** his work stays where it was, nothing is lost, and the site tries again on the next
-  page he opens
+- **WHEN** the browser stops saving part-way through moving his work
+- **THEN** nothing is lost, the page says the browser isn't letting the site save, and the
+  move finishes on a later page once the browser saves again
 
 ## MODIFIED Requirements
 

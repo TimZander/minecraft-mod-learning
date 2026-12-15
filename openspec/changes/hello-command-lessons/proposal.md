@@ -26,7 +26,9 @@ world and joins again.
 - A share link opened on the wrong lesson's page says which lesson it is for and links there.
 - A lesson's starter code never shows the answer to an earlier lesson's challenge.
 - Opening a lesson before the one before it is marked done shows a gentle nudge to finish that
-  one first, with a link to go on anyway. Nothing is locked.
+  one first, with a way to go on anyway. Nothing is locked.
+- Moving saved work to new numbers, and going on past the note, don't ask the browser to keep
+  the site's data (only real work does).
 
 ## Out of scope
 

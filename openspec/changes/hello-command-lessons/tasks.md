@@ -4,12 +4,12 @@
 
 - [x] 1.1 Proposal, deltas, design and tasks
 - [x] 1.2 Pin the change and see `bash scripts/sdd/check-specs.sh` pass
-- [ ] 1.3 `/sdd:spec-review hello-command-lessons`, findings fixed through the spec
+- [x] 1.3 `/sdd:spec-review hello-command-lessons`, findings fixed through the spec (three rounds, the limit: 3 blockers in rounds 1–2, none in round 3; every finding taken)
 - [ ] 1.4 Owner answers open question 1 in `design.md` (an ADR)
 
 ## 2. Renumbering what he has saved, shared and backed up
 
-- [ ] 2.1 Unit tests first, seen to fail: version-1 share, review and backup data read with lessons 2–7 as 5–10; a version-1 lesson link on its old page is refused as another lesson's and reports its new lesson; version-1 data naming a lesson over 7 is refused; new data is version 2; the storage move (old keys move once, the marker is set, a new browser moves nothing, a move cut short is finished from its record, a record that can't be written changes nothing, the move doesn't ask the browser to keep data, the review page doesn't move anything); a lesson share link for another lesson names that lesson
+- [ ] 2.1 Unit tests first, seen to fail: version-1 share, review and backup data read with lessons 2–7 as 5–10; a version-1 lesson link on its old page is refused as another lesson's and reports its new lesson; version-1 data naming a lesson over 7 is refused; new data is version 2; the storage move (old keys move once, the marker is set, a new browser moves nothing, a move cut short is finished from its record, a record that can't be written changes nothing, a move that can't finish makes pages treat lesson work as blocked, the move doesn't ask the browser to keep data, the review page doesn't move anything); a lesson share link for another lesson names that lesson, and one naming a lesson the site doesn't have is broken with no link
 - [ ] 2.2 `share.js`, `backup.js` and the storage move; the 2.1 tests pass
 - [ ] 2.3 Bench checks first, seen to fail: old saved recipe opens as lesson 5 and old done mark shows on lesson 6; an old wand link on lesson 4 says it didn't work here, points to lesson 7, clears the address bar and changes nothing; following it loads; an old review link shows the recipe under lesson 5; a new lesson-8 link pasted on lesson 2 names and links lesson 8; a review link opened first after the change leaves the reviewer's old keys alone; an old backup loads into the new numbers
 - [ ] 2.4 The moved-link note in `app.js`; the 2.3 checks pass

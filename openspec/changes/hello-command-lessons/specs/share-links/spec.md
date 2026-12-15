@@ -32,13 +32,18 @@ lessons' new numbers; one naming a lesson over 7 SHALL be refused as broken.
 
 A lesson share link opened on another lesson's page fails safely, as a link for another lesson,
 and the page SHALL also say which lesson it is for and link to that lesson with the shared
-work.
+work. A link naming a lesson the site doesn't have SHALL fail as broken, with no such link.
 
 #### Scenario: Pasted on the wrong page
 
 - **WHEN** someone opens a share link made on lesson 8 on lesson 2's page
 - **THEN** the page says the link didn't work here, says it is for lesson 8, links there, and
   lesson 2's code is unchanged
+
+#### Scenario: A lesson that doesn't exist
+
+- **WHEN** someone opens a share link naming lesson 11 on lesson 2's page
+- **THEN** the page says the link didn't work and links to no other lesson
 
 ## MODIFIED Requirements
 

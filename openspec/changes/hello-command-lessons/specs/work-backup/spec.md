@@ -34,7 +34,7 @@ When a page saves the learner's work (code, a done mark, a painting or his name)
 browser offers persistent storage and hasn't already granted it, the site SHALL ask the browser
 to keep the site's data, at most once per page visit. The work SHALL be saved first, without
 waiting for the browser's answer. A refusal, or a browser that doesn't offer it, SHALL change
-nothing else on the page. Only picking a painter choice SHALL NOT ask.
+nothing else on the page. Picking a painter choice, or housekeeping, SHALL NOT ask.
 
 #### Scenario: First edit on a page
 
