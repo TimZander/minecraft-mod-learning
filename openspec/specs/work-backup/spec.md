@@ -12,7 +12,7 @@ When a page saves the learner's work (code, a done mark, a painting or his name)
 browser offers persistent storage and hasn't already granted it, the site SHALL ask the browser
 to keep the site's data, at most once per page visit. The work SHALL be saved first, without
 waiting for the browser's answer. A refusal, or a browser that doesn't offer it, SHALL change
-nothing else on the page. Only picking a painter choice SHALL NOT ask.
+nothing else on the page. Picking a painter choice, or housekeeping, SHALL NOT ask.
 
 #### Scenario: First edit on a page
 
@@ -44,7 +44,7 @@ nothing else on the page. Only picking a painter choice SHALL NOT ask.
 
 #### Scenario: Only picking a choice
 
-- **WHEN** the learner opens lesson 7 and only picks the dirt, painting nothing
+- **WHEN** the learner opens lesson 10 and only picks the dirt, painting nothing
 - **THEN** the site doesn't ask the browser to keep its data
 
 ### Requirement: All work can be saved to a backup file
@@ -193,3 +193,27 @@ be shown as text.
 - **WHEN** a backup holds `<img src=x onerror=alert(1)>` as lesson 2's code and as the name,
   and the learner loads it and opens lesson 2
 - **THEN** the greeting and the editor show that text as typed, and no script runs
+
+### Requirement: Backups made before the renumbering load into the right lessons
+
+A backup made before lessons 2–7 became lessons 5–10 SHALL load each lesson's code and done mark
+into that lesson's new number. Such a backup naming a lesson over 7 SHALL be refused like any
+other bad backup.
+
+#### Scenario: An old backup
+
+- **WHEN** the learner loads a backup made when "Your own recipe" was lesson 2 and was marked
+  done
+- **THEN** lesson 5, "Your own recipe", has his recipe and shows as done, and lesson 2 has its
+  starter code
+
+### Requirement: Housekeeping doesn't ask the browser
+
+Moving saved work to its lesson's new number, or going on past a lesson's "finish the one
+before first" note, SHALL NOT ask the browser to keep the site's data.
+
+#### Scenario: Opening the site after the change
+
+- **WHEN** the learner opens the site for the first time after the change, with old work saved,
+  and doesn't edit anything
+- **THEN** his work is moved and the site doesn't ask the browser to keep its data
