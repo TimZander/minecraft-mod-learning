@@ -352,7 +352,7 @@ function sendControls(getFiles) {
       try {
         const written = await writeFiles(got.root, files);
         say('sent', 'Sent to your game (' + got.name + '): ' + written.map((x) => x.split('/').pop()).join(', ') + '.');
-        say(null, nextStep(written));
+        say(null, nextStep(files));
       } catch (e) {
         await forgetFolder();
         say('note', 'The files couldn\'t be written to "' + got.name + '". Maybe the profile was deleted or moved.' + pickHint);

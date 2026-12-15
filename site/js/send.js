@@ -89,9 +89,13 @@ export async function writeFiles(root, files) {
   return written;
 }
 
-// What to do in the game after the files land.
-export function nextStep(paths) {
+// What to do in the game after the files land. A script that runs when a player joins
+// (PlayerEvents.loggedIn) only shows anything after leaving the world and joining it again.
+export function nextStep(files) {
+  const paths = files.map((f) => f.path);
   if (paths.some((p) => p.includes('/startup_scripts/'))) return 'Restart Minecraft, then join your test world.';
-  if (paths.some((p) => p.includes('/assets/'))) return 'In Minecraft, press F3+T to reload pictures. Then type /reload in your test world.';
-  return 'In your test world, type /reload and press Enter.';
+  const rejoin = files.some((f) => typeof f.data === 'string' && f.data.includes('PlayerEvents.loggedIn'))
+    ? ' Then leave the world and join it again.' : '';
+  if (paths.some((p) => p.includes('/assets/'))) return 'In Minecraft, press F3+T to reload pictures. Then type /reload in your test world.' + rejoin;
+  return 'In your test world, type /reload and press Enter.' + rejoin;
 }
