@@ -596,7 +596,7 @@ await check('send: lesson 1 writes its script into a profile folder and says /re
   await page.evaluate(() => { window.__pick = 'Instances/Lessons'; });
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Lessons): lesson1_hello.js.').waitFor();
-  await page.locator('.send-out').getByText('type /reload').waitFor();
+  await page.locator('.send-out').getByText('leave the world and join it again').waitFor();
   const text = await page.evaluate(() => window.__read('Instances/Lessons/kubejs/server_scripts/lesson1_hello.js'));
   assert.match(text, /PlayerEvents\.loggedIn/);
   assert.deepEqual(page.errors, []);
