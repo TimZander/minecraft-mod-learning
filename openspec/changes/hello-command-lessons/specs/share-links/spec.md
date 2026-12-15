@@ -5,9 +5,7 @@
 ### Requirement: Links made before the renumbering follow their lesson
 
 A share link or review link made before lessons 2–7 became lessons 5–10 SHALL be read with its
-lessons' new numbers; one naming a lesson over 7 SHALL be refused as broken. Opened on the page
-its lesson used to have, a lesson share link is for another lesson and fails safely, and the
-page SHALL also say which lesson it is for now and link there with the shared work.
+lessons' new numbers; one naming a lesson over 7 SHALL be refused as broken.
 
 #### Scenario: An old wand link
 
@@ -29,6 +27,18 @@ page SHALL also say which lesson it is for now and link there with the shared wo
 
 - **WHEN** a teacher opens a review link made when "Your own recipe" was lesson 2
 - **THEN** the review page shows that code under lesson 5, "Your own recipe"
+
+### Requirement: A link for another lesson points to it
+
+A lesson share link opened on another lesson's page fails safely, as a link for another lesson,
+and the page SHALL also say which lesson it is for and link to that lesson with the shared
+work.
+
+#### Scenario: Pasted on the wrong page
+
+- **WHEN** someone opens a share link made on lesson 8 on lesson 2's page
+- **THEN** the page says the link didn't work here, says it is for lesson 8, links there, and
+  lesson 2's code is unchanged
 
 ## MODIFIED Requirements
 

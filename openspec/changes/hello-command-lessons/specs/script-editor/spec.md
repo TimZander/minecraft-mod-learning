@@ -4,9 +4,9 @@
 
 ### Requirement: The next step names the command to type
 
-After a send that wrote a script making chat commands, the page SHALL say to type `/reload` and
-then each command the code makes, by the name in the code. It SHALL say to leave the world and
-join again only when the script also reacts to a player joining.
+After a send that wrote a script making chat commands, the page SHALL say to type `/reload`, or
+to restart when a startup script was written, and then each command the code makes, by the name
+in the code. It SHALL say to leave and rejoin the world only when a script reacts to joining.
 
 #### Scenario: Lesson 2 send
 
@@ -30,8 +30,8 @@ they SHALL share one script file, which each of them replaces.
 #### Scenario: Each lesson keeps its own file
 
 - **WHEN** the learner unzips lesson 1's download and then lesson 7's
-- **THEN** each lesson's script is in its own file, whose name starts with the lesson's number,
-  and lesson 1's script is still there
+- **THEN** lesson 1's and lesson 7's scripts are each in their own file, whose name starts with
+  that lesson's number, and lesson 1's script is still there
 
 #### Scenario: The /hello lessons share a file
 

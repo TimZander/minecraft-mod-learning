@@ -69,13 +69,17 @@ renumbering.
   *List* (with counting from 0 and `.length`) and *Variable*; lesson 4 *Random number*.
   - Lesson 8 "Item rain" keeps *Loop*; *Counting variable* becomes *The loop's counter* (the
     `i` a `for` loop counts with; the text says variables came in lesson 3).
-  - Lesson 9 "Mob drops" keeps *If* (lesson 3 uses an `if` only in a commented line);
+  - Lesson 9 "Mob drops" keeps *If*: lesson 3's starter has one working `if`, explained only by
+    its comment, and lesson 9's explanation says he met one there;
     *Random numbers* becomes *Comparing numbers* (Scratch "( ) < ( )"), and the explanation
     says `Math.random()` came in lesson 4.
   - Lesson 10 "Repaint Minecraft" has one idea, *Going through a list* (a loop over a list's
     length; Scratch "repeat (length of [list])"); the explanation says lists came in lesson 3.
 
-  Their code, steps and challenges don't change. A unit test checks no idea name repeats.
+  Their code, steps and challenges don't change. A unit test checks no idea name repeats, and
+  that lessons 8, 9 and 10's explanations name lessons 3, 4 and 3; the conformance review
+  reads the explanations for any other idea taught again. It also checks that no lesson needs
+  something only an Explore more part shows, which no test can.
 - **Starter code is checked against earlier challenges.** Each lesson's data has a pattern its
   challenge's answer would have to match, and a unit test checks that no later lesson's
   starter matches it: 1 `username`; 2 `basicPublicCommand\('(?!hello')` (a second
@@ -97,19 +101,26 @@ renumbering.
   the words typed after `/hello` (try `/hello pizza`). Lesson 3: other things a list can do
   (`messages.push('…')` adds one at the end, `messages.indexOf('…')` finds one). Lesson 4: `Math.round` and `Math.max`. Each links to where to read
   more (open question 1).
-- **The nudge.** A note at the top of lesson `n` when `mml:done:<n-1>` isn't `'1'` and
+- **The nudge.** No note when storage is blocked (nothing is marked done and going on couldn't be
+  remembered). Otherwise a note at the top of lesson `n` when `mml:done:<n-1>` isn't `'1'` and
   `mml:skip:<n>` isn't set: "Lesson N−1 comes first. Each lesson builds on the one before. Go to
   lesson N−1, or go on anyway." Going on sets `mml:skip:<n>` and hides the note. Skip marks
   aren't work, so backups leave them out, and writing one doesn't ask the browser to keep the
   site's data (`storage.js` skips `mml:skip:` and `mml:numbering` keys, and the move writes
   without asking).
-- **Renumbering saved work: a marker, moved once.** On every page, before anything reads
-  storage, `app.js` checks `mml:numbering`. Missing means saved work may use the old numbers:
+- **Renumbering saved work: a marker, moved once.** On the home page and every lesson page,
+  before anything reads storage, `app.js` checks `mml:numbering`. The review page doesn't: it
+  never touches storage ("Reviewing changes nothing saved"). Missing means saved work may use the old numbers:
   first the values of `mml:code:<n>` and `mml:done:<n>` for n = 2–7 are saved as one JSON
   record, `mml:numbering-move`; then keys 2–10 are rewritten from that record (old n to
   n + 3, the old 2–4 removed); then `mml:numbering` is set to `'2'` and the record removed. If
   a page finds the record, a move was cut short, and it rewrites from the record again, so
-  running it twice gives the same result. A new browser has nothing to move and just gets the
+  running it twice gives the same result. If the record can't be written (storage full),
+  nothing is changed and the next page tries again. Two tabs moving at the same moment: a tab
+  that finds the record rewrites from it, and two tabs that both start before either writes the
+  record compute the same result from the same old keys; the only bad order (a tab reading the
+  keys after another has rewritten them but before the record is visible to it) needs two page
+  loads within the same few milliseconds, and is accepted. A new browser has nothing to move and just gets the
   marker. Paintings are keyed by texture and don't move. A page of the old site left open in a
   tab during the deploy would still save the recipe as `mml:code:2` (now lesson 2); accepted,
   since the learner has done lesson 1 only.
@@ -145,3 +156,5 @@ deploy. Rolling back would need a reverse move; none is planned.
    the wiki's home, https://kubejs.com; ProbeJS (a mod that lists everything in VS Code) works
    on 1.21.1 but needs VS Code set up. Assumption: link to https://kubejs.com, and name ProbeJS
    as a next step for when he wants a code editor.
+2. **Is `/reload` enough for a new command?** Assumption: yes (see Decisions, about 90% sure);
+   the owner's check in the game (task 6.2) answers it, and a no goes back through a spec fix.

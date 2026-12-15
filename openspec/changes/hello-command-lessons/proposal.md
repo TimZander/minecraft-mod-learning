@@ -21,14 +21,17 @@ world and joins again.
   reference for something the lesson used and suggests something more to try. No later lesson
   needs it. Lessons 5–10 can get one in a later change.
 - Each idea is taught once: lessons 8, 9 and 10 (today's 5, 6 and 7) get new idea cards where
-  lessons 3 and 4 now teach their old ones first. Their code, steps and challenges stay.
+  lessons 3 and 4 now teach their old ones first, and their explanations say which lesson
+  taught an idea. Their code, steps and challenges stay.
+- A share link opened on the wrong lesson's page says which lesson it is for and links there.
 - A lesson's starter code never shows the answer to an earlier lesson's challenge.
 - Opening a lesson before the one before it is marked done shows a gentle nudge to finish that
   one first, with a link to go on anyway. Nothing is locked.
 
 ## Out of scope
 
-- Rewriting lessons 5–10 (today's 2–7) beyond their numbers and the idea cards of lessons 8–10.
+- Rewriting lessons 5–10 (today's 2–7) beyond their numbers and the idea cards and
+  explanations of lessons 8–10.
 - Explore more for lessons 5–10.
 - Locking lessons (the owner chose a nudge).
 
@@ -50,7 +53,7 @@ None.
 ## Impact
 
 - `site/lessons/lessons.js`, new `site/lessons/8.html`–`10.html`, `site/index.html`,
-  `site/js/app.js`, `site/js/share.js`, `site/js/backup.js`, `site/js/storage.js`.
+  `site/js/app.js`, `site/js/send.js`, `site/js/share.js`, `site/js/backup.js`, `site/js/storage.js`.
 - Tests: lesson data, share, backup, and the browser bench.
 - A learner who already sent today's lessons 2–7 to his game keeps those old script files
   (`lesson2_recipe.js` …) next to the renumbered ones (`lesson5_recipe.js` …). See `design.md`.

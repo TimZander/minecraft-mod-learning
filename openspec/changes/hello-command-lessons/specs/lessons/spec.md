@@ -6,14 +6,15 @@
 
 Lesson 2, "Your own command", SHALL start from code that makes a `/hello` chat command sending a
 message to the player who types it. Its steps SHALL say to type `/reload` and then `/hello`,
-with no need to leave the world. Its starter code SHALL use one new idea, the command, next to
-what lesson 1 taught. Its challenge SHALL ask for a second command.
+with no need to leave the world. It SHALL teach one idea, the command, and its challenge SHALL
+ask for a second command.
 
 #### Scenario: Opening lesson 2
 
 - **WHEN** the learner opens lesson 2 for the first time
-- **THEN** the code box makes a `/hello` command, and the steps say to type `/reload` and then
-  `/hello`, and never to leave the world
+- **THEN** the code box makes a `/hello` command, the steps say to type `/reload` and then
+  `/hello`, and never to leave the world, the lesson's one idea is the command, and its
+  challenge asks for a second command
 
 #### Scenario: Trying it in the game
 
@@ -26,13 +27,20 @@ what lesson 1 taught. Its challenge SHALL ask for a second command.
 Lesson 3, "A list of messages", SHALL start from lesson 2's `/hello` command with a list of at
 least three messages added, so each `/hello` says the next message in the list and, after the
 last one, starts again from the first. Lesson 3 SHALL explain how many items a list has
-(`.length`), which lesson 4 uses.
+(`.length`), which lesson 4 uses. Lessons 3 and 4's steps SHALL say to type `/reload` and then
+`/hello`, and never to leave the world.
 
 #### Scenario: Four hellos
 
 - **WHEN** the learner sends lesson 3's starter code, whose list has three messages, types
   `/reload`, and then types `/hello` four times
 - **THEN** the chat shows the first, second and third messages, then the first again
+
+#### Scenario: Reading lesson 3
+
+- **WHEN** the learner reads lesson 3
+- **THEN** it explains `.length`, and its steps say to type `/reload` and then `/hello`, and
+  never to leave the world
 
 ### Requirement: Lesson 4 picks a message at random
 
@@ -69,13 +77,20 @@ opening a later lesson doesn't give an earlier challenge away.
 
 ### Requirement: Each idea is taught once
 
-No lesson's idea SHALL have the same name as an idea an earlier lesson teaches. Where a lesson
-uses an idea an earlier lesson taught, its explanation SHALL say so rather than teach it again.
+No lesson's idea SHALL have the same name as an idea an earlier lesson teaches. Where a lesson's
+explanation mentions an idea an earlier lesson taught, it SHALL say which lesson taught it
+rather than teach it as new.
 
 #### Scenario: Random numbers
 
 - **WHEN** the learner reaches lesson 9, "Mob drops", which uses `Math.random()`
-- **THEN** its ideas don't include random numbers, which lesson 4 taught
+- **THEN** its ideas don't include random numbers, and its explanation says random numbers
+  came in lesson 4
+
+#### Scenario: Variables in lesson 8
+
+- **WHEN** the learner reads lesson 8, "Item rain"
+- **THEN** its explanation says variables came in lesson 3, instead of introducing them
 
 ### Requirement: Explore more is extra credit
 
@@ -94,7 +109,8 @@ it, and link to where to read more. No lesson SHALL need anything only an Explor
 When the learner opens a lesson while the lesson before it isn't marked done, the page SHALL
 show a note above the lesson asking whether to finish that lesson first, with a link to it and
 a button to go on. Going on SHALL hide the note for that lesson in this browser. Nothing SHALL
-stop him opening or using any lesson.
+stop him opening or using any lesson. When the browser blocks local storage there SHALL be no
+note.
 
 #### Scenario: Opening lesson 3 early
 
@@ -106,6 +122,11 @@ stop him opening or using any lesson.
 
 - **WHEN** the learner presses the button to go on, and later opens lesson 3 again
 - **THEN** the note is gone both times
+
+#### Scenario: Storage blocked
+
+- **WHEN** the browser blocks local storage and the learner opens lesson 3
+- **THEN** there is no note
 
 #### Scenario: In order
 
@@ -129,6 +150,12 @@ his work.
 
 - **WHEN** the learner marked "Make an item" done when it was lesson 3
 - **THEN** the home page shows lesson 6, "Make an item", as done, and lesson 3 as not done
+
+#### Scenario: Storage full during the move
+
+- **WHEN** the browser won't save while his work is being moved
+- **THEN** his work stays where it was, nothing is lost, and the site tries again on the next
+  page he opens
 
 ## MODIFIED Requirements
 
