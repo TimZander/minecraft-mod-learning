@@ -37,8 +37,8 @@
 
 - [x] 4.1 `/sdd:conformance-review add-kubejs-learning-site`
 - [x] 4.1a `/security-review` and an attack test on share links (they carry untrusted code)
-- [ ] 4.2 UAT: each lesson's download works in Minecraft 1.21.1 + NeoForge + KubeJS
-- [ ] 4.3 UAT: the learner can follow the setup guide and lesson 1 alone
+- [ ] 4.2 UAT: each lesson's download works in Minecraft 1.21.1 + NeoForge + KubeJS — not done: owner deferred the in-game run of the lessons; setup guide, test mod and Send to game confirmed on a real computer 2026-12-15
+- [ ] 4.3 UAT: the learner can follow the setup guide and lesson 1 alone — not done: owner deferred; the owner and learner followed the setup guide together 2026-12-15
 
 ## 5. Owner additions (2026-12-13)
 
