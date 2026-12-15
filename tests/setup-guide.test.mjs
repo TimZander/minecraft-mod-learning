@@ -97,4 +97,5 @@ test('the Send to game part says to do the first send with a grown-up', () => {
   const text = unzip.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   assert.match(text, /Send to game[^.]*\.[^]*grown-up/);
   assert.match(text, /first time[^.]*grown-up|grown-up[^.]*first time/);
+  assert.match(text, /After that, one press[^.]*don't need any help/);
 });

@@ -73,6 +73,13 @@ test('a command script says /reload, then each command by name, and not to leave
   assert.equal(sBye.match(/\/hello/g).length, 1, 'each command once');
 });
 
+test('a command in a comment is not named', () => {
+  const code = "ServerEvents.basicPublicCommand('hello', event => {})\n// ServerEvents.basicPublicCommand('bye', event => {})\n/* ServerEvents.basicPublicCommand('old', e => {}) */";
+  const s = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: code }]);
+  assert.match(s, /\/hello/);
+  assert.doesNotMatch(s, /\/bye|\/old/);
+});
+
 test('a command script that also reacts to joining still says to rejoin', () => {
   const both = "ServerEvents.basicPublicCommand('hello', event => {})\nPlayerEvents.loggedIn(event => {})";
   const s = nextStep([{ path: 'kubejs/server_scripts/lesson2_hello.js', data: both }]);

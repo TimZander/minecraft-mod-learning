@@ -142,6 +142,7 @@ test('lesson 2: one idea, the command; /hello says its message; steps say /reloa
   assert.deepEqual(Object.keys(r.handlers), ['hello']);
   r.hello();
   assert.equal(r.said.length, 1);
+  assert.equal(r.said[0], /tell\('([^']*)'\)/.exec(starter(2))[1], 'it says the message in the code');
   const steps = l.steps.join(' ');
   assert.ok(steps.indexOf('/reload') >= 0 && steps.indexOf('/hello') > steps.indexOf('/reload'), steps);
   assert.doesNotMatch(steps, /leave|rejoin|join it again/i);
@@ -166,13 +167,15 @@ test('lesson 3: three or more messages in order, then the first again; explains 
 test('lesson 4: only messages from its list, at least two different ones in 20 runs', () => {
   const list = runHello(starter(3));
   for (let i = 0; i < 12; i++) list.hello();
+  const messages = [...new Set(list.said)];
   const r = runHello(starter(4));
   for (let i = 0; i < 20; i++) r.hello();
   assert.ok(new Set(r.said).size >= 2, r.said.join(' | '));
+  for (const m of r.said) assert.ok(messages.includes(m), 'not from the list: ' + m);
   // Every possible pick: Math.random() just under 1 and exactly 0 stay inside the list.
   const lo = runHello(starter(4), () => 0); lo.hello();
   const hi = runHello(starter(4), () => 0.9999999); hi.hello();
-  for (const m of [...lo.said, ...hi.said]) assert.notEqual(m, 'undefined');
+  for (const m of [...lo.said, ...hi.said]) assert.ok(messages.includes(m), 'not from the list: ' + m);
 });
 
 test('lessons 3 and 4: steps say /reload then /hello, never to leave the world', () => {
@@ -205,6 +208,7 @@ test('each idea is taught once; lessons 8, 9 and 10 say where theirs came from',
   assert.match(L(8).explanation.join(' '), /lesson 3/);
   assert.match(L(9).explanation.join(' '), /lesson 4/);
   assert.match(L(10).explanation.join(' '), /lesson 3/);
+  assert.match(L(4).explanation.join(' '), /variable[^.]*lesson 3|lesson 3[^.]*variable/);
   assert.doesNotMatch(L(9).ideas.map((i) => i.name).join(' '), /random/i);
 });
 
