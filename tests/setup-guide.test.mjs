@@ -25,6 +25,8 @@ test('numbered CurseForge steps that end with what to see', () => {
   for (const word of ['CurseForge', 'Create Custom Profile', '1.21.1', 'NeoForge', 'KubeJS', 'Play']) assert.ok(s.includes(word), word);
   assert.match(s, /It worked if.*title screen.*kubejs/);
   assert.match(s, /called just KubeJS.*don't need any of the others/, 'only the mod called just KubeJS');
+  assert.doesNotMatch(s, /Files/, 'no Files list');
+  assert.match(s, /Click Install.*version.*starts with 2101\.7/, 'Install, then check the version');
 });
 
 test('explains the kubejs folder: how to open it and what each folder is for', () => {
