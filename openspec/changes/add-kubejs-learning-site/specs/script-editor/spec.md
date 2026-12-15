@@ -179,12 +179,19 @@ SHALL offer "Use a different folder", which asks for the folder again.
 
 After a send, the page SHALL say how to load what was written: restart Minecraft when a startup
 script was written, press F3+T and then type `/reload` when a texture but no startup script was
-written, and otherwise type `/reload`.
+written, and otherwise type `/reload`. When a written script reacts to a player joining
+(`PlayerEvents.loggedIn`) and no restart is needed, it SHALL also say to leave the world and
+join it again, because the script only runs on joining.
 
 #### Scenario: Lesson 7 send
 
 - **WHEN** the learner sends lesson 7 with a painting
-- **THEN** the page says to press F3+T and then type `/reload`
+- **THEN** the page says to press F3+T, type `/reload`, then leave the world and join it again
+
+#### Scenario: Test mod send
+
+- **WHEN** the learner sends the setup guide's test mod
+- **THEN** the page says to type `/reload`, then leave the world and join it again
 
 ### Requirement: Downloaded code is the code in the box
 
