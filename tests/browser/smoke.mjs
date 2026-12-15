@@ -136,7 +136,7 @@ await check('download: lesson 6 zip has script (as typed) and texture; lesson 1 
   const { ctx, page } = await newPage();
   await page.goto(base + 'lessons/6.html');
   const { name, files } = await download(page);
-  assert.equal(name, 'lesson3-make-an-item.zip');
+  assert.equal(name, 'lesson6-make-an-item.zip');
   assert.deepEqual(files.map((f) => f.name), ['kubejs/startup_scripts/lesson6_ruby.js', 'kubejs/assets/kubejs/textures/item/ruby.png']);
   assert.deepEqual(files[1].data, fs.readFileSync(path.join(root, 'lessons/assets/ruby.png')));
   await page.goto(base + 'lessons/1.html');
@@ -615,14 +615,14 @@ await check('send: the file written is exactly the text in the box', async () =>
 });
 
 await check('send with a mistake: warns, Cancel writes nothing, OK sends', async () => {
-  const page = await sendPage(ctx, 4, [false, true]);
+  const page = await sendPage(ctx, 7, [false, true]);
   const ta = page.locator('textarea.code-input');
   await ta.fill((await ta.inputValue()).replace('})', ')'));
   const typed = await ta.inputValue();
   await sendBtn(page).click();
   await page.waitForTimeout(300);
   assert.match(page.seen[0], /Send anyway/);
-  assert.deepEqual((await page.evaluate(() => window.__list('Instances/Lessons'))).filter((f) => f.includes('lesson4')), []);
+  assert.deepEqual((await page.evaluate(() => window.__list('Instances/Lessons'))).filter((f) => f.includes('lesson7')), []);
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Lessons): lesson7_wand.js.').waitFor();
   assert.equal(await page.evaluate(() => window.__read('Instances/Lessons/kubejs/server_scripts/lesson7_wand.js')), typed);
@@ -630,7 +630,7 @@ await check('send with a mistake: warns, Cancel writes nothing, OK sends', async
 });
 
 await check('send: the folder is remembered: lesson 6 sends with no picker, says restart', async () => {
-  const page = await sendPage(ctx, 3);
+  const page = await sendPage(ctx, 6);
   await page.evaluate(() => { window.__pick = 'cancel'; });
   await sendBtn(page).click();
   await page.getByText('Sent to your game (Lessons): lesson6_ruby.js, ruby.png.').waitFor();
@@ -641,7 +641,7 @@ await check('send: the folder is remembered: lesson 6 sends with no picker, says
 });
 
 await check('send: lesson 10 sends script and painting to a different folder, says F3+T', async () => {
-  const page = await sendPage(ctx, 7);
+  const page = await sendPage(ctx, 10);
   await page.evaluate(() => window.__mkdirs('Other/mods'));
   await page.evaluate(() => { window.__pick = 'Other'; });
   await page.locator('canvas').first().scrollIntoViewIfNeeded();
