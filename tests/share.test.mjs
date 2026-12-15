@@ -118,3 +118,61 @@ test('lessons without a painter accept no texture or painting', async () => {
   const r = await readShareData(made.data, { lesson: 4, textures: shareTextures(LESSONS[3]) });
   assert.equal(r.ok, false);
 });
+
+// share-links: "All changed lessons can be shared for review", "A review link has a size limit",
+// "Broken review links fail safely", "Review code is shown, never run".
+import { makeReviewData, readReviewData } from '../site/js/share.js';
+
+const REVIEW = { lessons: [1, 2, 3, 4, 5, 6, 7] };
+const encode = (obj) => b64url(zlib.deflateRawSync(JSON.stringify(obj)));
+
+test('review round trip: changed lessons and done marks come back exactly', async () => {
+  const code = { 1: "PlayerEvents.loggedIn(e => e.player.tell('Hé <b>'))", 3: '// item' };
+  const made = await makeReviewData({ code, done: [1] });
+  assert.equal(made.ok, true);
+  assert.match(made.data, /^[A-Za-z0-9_-]+$/);
+  const back = await readReviewData(made.data, REVIEW);
+  assert.deepEqual(back, { ok: true, review: { code, done: [1] } });
+});
+
+test('a review link holds no name or paintings', async () => {
+  const made = await makeReviewData({ code: { 1: 'x' }, done: [], name: 'Alex', paintings: { 'item/diamond': [] } });
+  const text = zlib.inflateRawSync(Buffer.from(made.data, 'base64url')).toString();
+  assert.doesNotMatch(text, /Alex|diamond/);
+});
+
+test('no changed lesson: no review link', async () => {
+  assert.deepEqual(await makeReviewData({ code: {}, done: [1, 2] }), { ok: false, reason: 'nothing' });
+});
+
+test('a review link over 16,000 characters is not made', async () => {
+  const code = { 1: crypto.randomBytes(15000).toString('hex') };
+  assert.deepEqual(await makeReviewData({ code, done: [] }), { ok: false, reason: 'too-big' });
+});
+
+const badReviews = {
+  'cut off': async () => (await makeReviewData({ code: { 1: 'hello there '.repeat(20) }, done: [] })).data.slice(0, -10),
+  'broken base64': async () => '%%not-base64!!',
+  'empty': async () => '',
+  'over 16,000 characters': async () => 'A'.repeat(16001),
+  'decodes to over 64,000 characters': async () => encode({ v: 1, kind: 'review', code: { 1: 'a'.repeat(70000) }, done: [] }),
+  'a lesson share link instead': async () => (await makeShareData({ lesson: 1, code: 'x' })).data,
+  'lesson 99': async () => encode({ v: 1, kind: 'review', code: { 99: 'x' }, done: [] }),
+  '__proto__ as a lesson': async () => b64url(zlib.deflateRawSync('{"v":1,"kind":"review","code":{"__proto__":"x"},"done":[]}')),
+  'code that is not text': async () => encode({ v: 1, kind: 'review', code: { 1: { a: 1 } }, done: [] }),
+  'done mark that is not a lesson number': async () => encode({ v: 1, kind: 'review', code: { 1: 'x' }, done: ['1'] }),
+  'done mark for lesson 99': async () => encode({ v: 1, kind: 'review', code: { 1: 'x' }, done: [99] }),
+  'no lessons at all': async () => encode({ v: 1, kind: 'review', code: {}, done: [] }),
+};
+for (const [name, make] of Object.entries(badReviews)) {
+  test('review link refused: ' + name, async () => {
+    const back = await readReviewData(await make(), REVIEW);
+    assert.equal(back.ok, false);
+  });
+}
+
+test('HTML in review code comes back as the same text', async () => {
+  const evil = '<img src=x onerror=alert(1)>';
+  const back = await readReviewData(encode({ v: 1, kind: 'review', code: { 2: evil }, done: [] }), REVIEW);
+  assert.equal(back.review.code[2], evil);
+});
