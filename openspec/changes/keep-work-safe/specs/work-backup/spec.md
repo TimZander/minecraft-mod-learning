@@ -75,6 +75,23 @@ SHALL say what the file holds, his name included.
 - **THEN** next to "Save a backup" it says the file holds his code, done marks, paintings and
   name
 
+### Requirement: A backup too big to load is not made
+
+If the backup file would be over 1,000,000 characters, "Save a backup" SHALL make no file and
+SHALL say his work is too big for a backup and which lesson has the most code. Every backup the
+site makes SHALL be one it can load.
+
+#### Scenario: One very long lesson
+
+- **WHEN** lesson 2 holds 70,000 characters of code and the learner presses "Save a backup"
+- **THEN** a backup is downloaded, and loading it brings lesson 2's code back
+
+#### Scenario: Too much code for a backup
+
+- **WHEN** the saved code adds up to over 1,000,000 characters, most of it in lesson 3, and the
+  learner presses "Save a backup"
+- **THEN** no file is downloaded, and the page says his work is too big and names lesson 3
+
 ### Requirement: A backup can be loaded after asking
 
 The home page SHALL have a "Load a backup" button that lets the learner pick a backup file and,
@@ -151,8 +168,8 @@ contents.
 
 ### Requirement: A backup's contents follow the site's rules
 
-A backup SHALL name only lessons and painting choices the site has. Its code SHALL be text of at
-most 64,000 characters, its done marks lesson numbers, and each painting 256 cells (each a
+A backup SHALL name only lessons and painting choices the site has. Its code SHALL be text of
+any length, its done marks lesson numbers, and each painting 256 cells (each a
 colour or see-through) with at least one colour. Its name, if it has one, SHALL be text that
 isn't blank and has at most 40 characters once spaces at its ends are removed.
 

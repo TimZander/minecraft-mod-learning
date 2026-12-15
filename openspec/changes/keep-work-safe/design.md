@@ -40,6 +40,10 @@ and makes no third-party requests.
   `mml:loaded` (a time stamp); every open page listens for the `storage` event on that key and
   reloads, so a lesson left open in another tab can't write its old code over the backup. A backup is a snapshot; merging
   would make "what's in this browser now" hard to predict.
+- **A backup has no per-lesson code limit.** The editor has none, so a limit would make a
+  backup the site can't load. Only the whole file's 1,000,000 characters limit it, and "Save a
+  backup" refuses to make a bigger file rather than one that can't be loaded (conformance
+  review R1).
 - **The backup is checked as fully as a share link, all or nothing.** The file is read as text
   (refused over 1,000,000 characters before parsing), parsed, and checked against the lesson
   and texture lists and the share-link painting rule before any key is written. JSON keys are

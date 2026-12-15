@@ -14,6 +14,7 @@
     "work-backup": {
       "The site asks the browser to keep its data": null,
       "All work can be saved to a backup file": null,
+      "A backup too big to load is not made": null,
       "A backup can be loaded after asking": null,
       "A backup that can't be saved leaves the old work": null,
       "A bad backup file changes nothing": null,
