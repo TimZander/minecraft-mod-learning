@@ -28,7 +28,7 @@
 
 ## 5. Finish
 
-- [ ] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
+- [x] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
 - [x] 5.2 `/sdd:conformance-review keep-work-safe`, findings routed through `/sdd:spec-fix` (one round: R1 through the spec, C1 in code, M1 and S2 in tests)
 - [x] 5.3 ADRs for the decisions in `design.md` (persistent storage on first save, backup file, review page), added to the index
 - [ ] 5.4 Owner UAT on the preview: one link, yes/no questions (save and load a backup, open a review link on another device)
