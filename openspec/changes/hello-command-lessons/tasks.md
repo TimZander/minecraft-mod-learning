@@ -33,12 +33,12 @@
 
 ## 4c. Source link and README
 
-- [ ] 4c.1 A static-site test first, seen to fail: the home page links to the GitHub repository; then the link in `index.html`
-- [ ] 4c.2 `README.md`: what the site is, the live address, how to run it and its tests, how changes are made (specs, ADRs), and how it deploys
+- [x] 4c.1 A static-site test first, seen to fail: the home page links to the GitHub repository; then the link in `index.html`
+- [x] 4c.2 `README.md`: what the site is, the live address, how to run it and its tests, how changes are made (specs, ADRs), and how it deploys
 
 ## 5. Finish
 
-- [ ] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
+- [x] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
 - [ ] 5.2 `/sdd:conformance-review hello-command-lessons`, findings routed through `/sdd:spec-fix`
 - [x] 5.3 ADRs for the design's decisions (basicPublicCommand and `/reload`, one shared /hello file, renumbering with version 2), added to the index
 

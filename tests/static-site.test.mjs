@@ -41,3 +41,10 @@ test('the site never inserts text as HTML', () => {
 test('nothing in site/ needs building: only plain web files', () => {
   for (const f of files) assert.match(f, /\.(html|css|js|png|json|svg|ico|txt)$|_headers$/, f);
 });
+
+// static-site: "The home page links to the source code".
+test('the home page links to the GitHub repository with a plain link', () => {
+  const html = fs.readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<a href="https:\/\/github\.com\/TimZander\/minecraft-mod-learning"[^>]*>/);
+  assert.doesNotMatch(html, /<(script|link|img|iframe)[^>]+github/);
+});
