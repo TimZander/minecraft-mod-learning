@@ -31,6 +31,11 @@
 
 - [x] 4b.1 A setup-guide test first, seen to fail: the Send to game paragraph says to pick the profile folder with a grown-up the first time; then the wording in `setup.html`
 
+## 4c. Source link and README
+
+- [ ] 4c.1 A static-site test first, seen to fail: the home page links to the GitHub repository; then the link in `index.html`
+- [ ] 4c.2 `README.md`: what the site is, the live address, how to run it and its tests, how changes are made (specs, ADRs), and how it deploys
+
 ## 5. Finish
 
 - [ ] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)

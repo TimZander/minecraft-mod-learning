@@ -29,6 +29,7 @@ world and joins again.
   one first, with a way to go on anyway. Nothing is locked.
 - The setup guide says to do the first "Send to game" (picking the profile folder) with a
   grown-up; later sends need no help. The owner found it went smoothly with him there.
+- The home page links to the public GitHub repository, and the repository gets a README.
 - Moving saved work to new numbers, and going on past the note, don't ask the browser to keep
   the site's data (only real work does).
 
@@ -54,11 +55,13 @@ None.
 - `share-links`: links made before the renumbering open on their lesson's new number.
 - `work-backup`: backups made before the renumbering load into the right lessons.
 - `setup-guide`: the first "Send to game" is done with a grown-up.
+- `static-site`: the home page links to the source code.
 
 ## Impact
 
 - `site/lessons/lessons.js`, new `site/lessons/8.html`–`10.html`, `site/index.html`,
   `site/setup.html`, `site/js/app.js`, `site/js/send.js`, `site/js/share.js`, `site/js/backup.js`, `site/js/storage.js`.
+- New `README.md`.
 - Tests: lesson data, share, backup, and the browser bench.
 - A learner who already sent today's lessons 2–7 to his game keeps those old script files
   (`lesson2_recipe.js` …) next to the renumbered ones (`lesson5_recipe.js` …). See `design.md`.
