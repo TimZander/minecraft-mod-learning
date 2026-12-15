@@ -1,0 +1,82 @@
+# Design: Keep the learner's work safe, and let others review it
+
+## Context
+
+All work is in `localStorage` through `site/js/storage.js` (ADR 0005), under the keys
+`mml:code:<n>`, `mml:done:<n>`, `mml:paint:<texture>`, `mml:paint-last` and `mml:name`. Share
+links (`site/js/share.js`, ADR 0010) are deflated JSON in base64url after `#s=`, one lesson at a
+time, checked as untrusted and loaded into the editor after asking. The site has no build step
+and makes no third-party requests.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Make losing work less likely, and recoverable when it happens.
+- Give a reviewer one link for all his work that can't touch the reviewer's own saved work.
+
+**Non-Goals:**
+- Any server, account or sync (ADR 0005 stands).
+- Reviewer feedback, paintings on the review page, or downloading from the review page.
+
+## Decisions
+
+- **Ask for persistent storage on the first save, not on page load.**
+  `storage.js`'s `set` calls `navigator.storage.persist()` once per page visit, after checking
+  `navigator.storage.persisted()`. Chrome and Edge answer silently from how much the site is
+  used; Firefox shows a prompt. Asking only once he saves something means a visitor who only
+  reads never sees a Firefox prompt. Rejected: asking on every page load (a prompt on first
+  visit before he has anything to keep), and a button for it (one more thing for a child to
+  remember).
+- **The backup is one JSON file.** `mod-lessons-backup-YYYY-MM-DD.json`, made with a Blob and a
+  download link like the zip. Contents: `{ "kind": "mod-lessons-backup", "v": 1, "code": { "<n>":
+  "<text>" }, "done": [n…], "paintings": { "<texture>": [256 cells] }, "name": "<text>" }`, with
+  `name` left out when none is typed. `mml:paint-last` (which choice was last on screen) is left
+  out: it isn't work. Rejected: a zip (more code for no gain) and putting it in the share link
+  (too big, and a link is easy to lose).
+- **Loading replaces everything (open question 1).** It removes every `mml:code:`, `mml:done:`,
+  `mml:paint:` key and `mml:name`, then writes the backup's. A backup is a snapshot; merging
+  would make "what's in this browser now" hard to predict.
+- **The backup is checked as fully as a share link, all or nothing.** The file is read as text
+  (refused over 1,000,000 characters before parsing), parsed, and checked against the lesson
+  and texture lists and the share-link painting rule before any key is written. JSON keys are
+  checked against those lists, so `__proto__` or other keys are refused, not copied. Code is
+  only ever written to storage and later shown with `textContent` in the editor.
+- **The review link is a new page, not the lesson page.** `site/review.html#r=<data>`, built by
+  the same deflate and base64url code as share links, with its own reader
+  (`readReviewData`) and the same limits (16,000 / 64,000, ADR 0014). Data:
+  `{ "v": 1, "kind": "review", "code": { "<n>": "<text>" }, "done": [n…] }`. Only lessons whose
+  saved code differs from the starter are included; a lesson with no saved code has none. The
+  page draws each lesson's code with the same tokenizer as the editor into a `<pre>` (text
+  only), so it reads like the editor but can't be typed into. It never calls `store`, so
+  nothing in the reviewer's browser changes, and it leaves the hash in place so a reload or
+  bookmark works. Rejected: reusing `#s=` links (they load into the reviewer's editor after a
+  question and one lesson at a time) and a server-side page (no server).
+- **The name and paintings stay out of the review link (open questions 2 and 3).** The person
+  sending the link is known to the reviewer; a name in a link travels wherever the link is
+  forwarded (ADR 0009 keeps the name on his computer).
+- **No trust note on the review page.** It can't download or send anything to a game, so the
+  share-link warning about running shared code doesn't apply.
+
+## Risks / Trade-offs
+
+- [Firefox shows a "keep data" prompt a child may not understand] → It appears once, on his
+  first save; declining changes nothing, and the backup file covers the rest.
+- [A backup file holds his name] → It is his file on his computer; the home page says what the
+  file holds.
+- [Seven long lessons pass 16,000 characters] → The page says so and points to per-lesson share
+  links. Deflated starter-sized code is far below that.
+- [A forwarded review link shows his code to anyone holding it] → It holds no name; the home
+  page says that anyone with the link can read his code.
+
+## Migration Plan
+
+None: new buttons and a new page; existing keys and share links are unchanged.
+
+## Open Questions
+
+1. **Loading a backup: replace or merge?** Assumption: replace all saved work with the
+   backup's, after asking.
+2. **Paintings on the review page?** Assumption: not included; the review shows code and done
+   marks only.
+3. **His name in the review link?** Assumption: not included; the person sending the link is
+   known to the reviewer.

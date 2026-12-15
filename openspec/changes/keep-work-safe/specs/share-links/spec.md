@@ -1,0 +1,99 @@
+# share-links delta
+
+## ADDED Requirements
+
+### Requirement: All changed lessons can be shared for review
+
+The home page SHALL have a "Share for review" button that makes a link to the review page
+holding the code of every lesson whose saved code differs from its starter code, and which
+lessons are marked done, encoded in base64url after `#r=`. It SHALL copy the link like a lesson
+share link. The link SHALL NOT hold his name or paintings.
+
+#### Scenario: Making a review link
+
+- **WHEN** the learner has edited lessons 1 and 3, marked lesson 1 done, and presses "Share for
+  review"
+- **THEN** a link to the review page is copied, and the page says it was copied
+
+#### Scenario: Nothing changed yet
+
+- **WHEN** the learner presses "Share for review" with no lesson changed from its starter code
+- **THEN** no link is copied, and the page says there is no changed code to share yet
+
+### Requirement: A review link has a size limit
+
+If the data after `#r=` would be over 16,000 characters, the home page SHALL make no link and
+say the work is too big for one link, and that each lesson can still be shared from its own
+page.
+
+#### Scenario: Too big for one link
+
+- **WHEN** the learner presses "Share for review" with code so long the link would pass 16,000
+  characters
+- **THEN** no link is copied, and the page says to share lessons one at a time instead
+
+### Requirement: The review page shows the work read-only
+
+Opening a review link SHALL show, for each lesson in order, its number and title, whether it was
+marked done, and either its shared code, coloured and read-only, or that it wasn't changed from
+the starter code. The page SHALL say that reading it changes nothing in this browser.
+
+#### Scenario: A teacher opens the link
+
+- **WHEN** a teacher opens a review link holding lessons 1 and 3, with lesson 1 marked done
+- **THEN** the page shows lesson 1 as done with its code, lesson 3 with its code, and the other
+  lessons as not changed
+
+#### Scenario: Code can't be edited there
+
+- **WHEN** the teacher clicks into lesson 3's code on the review page and types
+- **THEN** the code doesn't change
+
+### Requirement: Reviewing changes nothing saved
+
+Opening and reading a review link SHALL NOT change any code, done mark, painting or name saved
+in the reviewer's browser. The shared data SHALL stay in the address bar, so the reviewer can
+reload or bookmark the page.
+
+#### Scenario: A parent who uses the site too
+
+- **WHEN** a parent who has edited lesson 3 in this browser opens a review link holding a
+  different lesson 3
+- **THEN** opening lesson 3's own page afterwards still shows the parent's code
+
+#### Scenario: Reloading the review page
+
+- **WHEN** the reviewer reloads the review page
+- **THEN** it shows the same work again
+
+### Requirement: Review code is shown, never run
+
+Code in a review link SHALL be shown as plain text: the site SHALL NOT run it or insert it into
+the page as HTML.
+
+#### Scenario: HTML in a review link
+
+- **WHEN** a review link holds `<img src=x onerror=alert(1)>` as lesson 2's code
+- **THEN** the review page shows that text as typed and no script runs
+
+### Requirement: Broken review links fail safely
+
+The review page SHALL show no work and say the link didn't work when its data can't be decoded,
+is over 16,000 characters, decodes to over 64,000 characters, names a lesson the site doesn't
+have, or holds code or done marks that aren't text and lesson numbers. A review page opened with
+no data SHALL say to open it from a review link.
+
+#### Scenario: Cut-off review link
+
+- **WHEN** someone opens a review link with the end cut off
+- **THEN** the page says the link didn't work and shows no code
+
+#### Scenario: A lesson the site doesn't have
+
+- **WHEN** a review link holds code for lesson 99
+- **THEN** the page says the link didn't work and shows no code
+
+#### Scenario: No data
+
+- **WHEN** someone opens the review page with nothing after `#r=`
+- **THEN** the page says to open it from a review link
