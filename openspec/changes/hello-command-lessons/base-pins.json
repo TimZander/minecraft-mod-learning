@@ -14,6 +14,7 @@
       "Lesson code works in the game": "f32b5ecbbdb3be8307ab3c80c6ff38268c39be4d5b527d62c3230e39e6ac61c6"
     },
     "script-editor": {
+      "The next step names the command to type": null,
       "Download gives files in the right folders": "dd8cca41137acf36a2b369e7405723e709401d0fe231e8364c5fd8b19287131a",
       "Send to game writes the files into the profile folder": "ed4260af926578f3533e2799cc4473bd02bd4aa4eff76b568130ae7971576a77",
       "The next step names how to load the files": "5bb05c1906900f1d4bb4fa87d0d3243a384bc5f98e2307532199f700caef05df"

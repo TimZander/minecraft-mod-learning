@@ -1,5 +1,17 @@
 # script-editor delta
 
+## ADDED Requirements
+
+### Requirement: The next step names the command to type
+
+After a send that wrote a script making a chat command, the page SHALL say to type `/reload`
+and then that command, and SHALL NOT say to leave the world.
+
+#### Scenario: Lesson 2 send
+
+- **WHEN** the learner sends lesson 2
+- **THEN** the page says to type `/reload` and then `/hello`, and doesn't say to leave the world
+
 ## MODIFIED Requirements
 
 ### Requirement: Download gives files in the right folders
@@ -64,18 +76,12 @@ After a send, the page SHALL say how to load what was written: restart Minecraft
 script was written, press F3+T and then type `/reload` when a texture but no startup script was
 written, and otherwise type `/reload`. When a written script reacts to a player joining
 (`PlayerEvents.loggedIn`) and no restart is needed, it SHALL also say to leave the world and
-join it again, because the script only runs on joining. When a written script makes a chat
-command, it SHALL also say to type that command, and SHALL NOT say to leave the world.
+join it again, because the script only runs on joining.
 
 #### Scenario: Lesson 7 send
 
 - **WHEN** the learner sends the repaint lesson (lesson 10 now) with a painting
 - **THEN** the page says to press F3+T, type `/reload`, then leave the world and join it again
-
-#### Scenario: Lesson 2 send
-
-- **WHEN** the learner sends lesson 2
-- **THEN** the page says to type `/reload` and then `/hello`, and doesn't say to leave the world
 
 #### Scenario: Test mod send
 
