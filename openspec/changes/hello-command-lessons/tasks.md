@@ -35,7 +35,7 @@
 
 - [ ] 5.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
 - [ ] 5.2 `/sdd:conformance-review hello-command-lessons`, findings routed through `/sdd:spec-fix`
-- [ ] 5.3 ADRs for the design's decisions (basicPublicCommand and `/reload`, one shared /hello file, renumbering with version 2), added to the index
+- [x] 5.3 ADRs for the design's decisions (basicPublicCommand and `/reload`, one shared /hello file, renumbering with version 2), added to the index
 
 ## 6. Owner check
 
