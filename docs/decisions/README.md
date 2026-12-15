@@ -27,3 +27,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0019](0019-keep-data-and-a-backup-file.md) | Ask the browser to keep the site's data on the first save, and back up to one JSON file | accepted |
 | [0020](0020-review-page-for-teachers.md) | A review link opens a read-only review page | accepted |
 | [0021](0021-small-steps-and-the-hello-command-lessons.md) | Small steps: three /hello lessons after "Say hello", explore-more extras and a gentle nudge | accepted |
+| [0022](0022-explore-more-links-to-the-kubejs-wiki.md) | "Explore more" links to the KubeJS wiki | accepted |

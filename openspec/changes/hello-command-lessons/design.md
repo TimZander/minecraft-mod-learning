@@ -158,9 +158,7 @@ deploy. Rolling back would need a reverse move; none is planned.
 
 ## Open Questions
 
-1. **Where does "read more" link to?** The only KubeJS reference address the source confirms is
-   the wiki's home, https://kubejs.com; ProbeJS (a mod that lists everything in VS Code) works
-   on 1.21.1 but needs VS Code set up. Assumption: link to https://kubejs.com, and name ProbeJS
-   as a next step for when he wants a code editor.
+1. **Where does "read more" link to?** Answered by the owner (ADR 0022): the KubeJS wiki,
+   https://kubejs.com, with ProbeJS named as a next step for when he wants a code editor.
 2. **Is `/reload` enough for a new command?** Assumption: yes (see Decisions, about 90% sure);
    the owner's check in the game (task 6.2) answers it, and a no goes back through a spec fix.

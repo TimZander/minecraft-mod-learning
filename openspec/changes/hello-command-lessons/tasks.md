@@ -5,7 +5,7 @@
 - [x] 1.1 Proposal, deltas, design and tasks
 - [x] 1.2 Pin the change and see `bash scripts/sdd/check-specs.sh` pass
 - [x] 1.3 `/sdd:spec-review hello-command-lessons`, findings fixed through the spec (three rounds, the limit: 3 blockers in rounds 1–2, none in round 3; every finding taken)
-- [ ] 1.4 Owner answers open question 1 in `design.md` (an ADR)
+- [x] 1.4 Owner answers open question 1 in `design.md` (ADR 0022)
 
 ## 2. Renumbering what he has saved, shared and backed up
 
