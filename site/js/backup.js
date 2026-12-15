@@ -6,7 +6,6 @@
 import { COLOUR } from './painter-core.js';
 
 export const BACKUP_LIMIT = 1000000; // characters in the file
-const CODE_LIMIT = 64000; // characters of one lesson's code
 const NAME_LIMIT = 40;
 const KIND = 'mod-lessons-backup';
 
@@ -19,7 +18,8 @@ const isKeptPainting = (p) =>
 const isWorkKey = (k) => k.startsWith('mml:code:') || k.startsWith('mml:done:') || k.startsWith('mml:paint:') || k === 'mml:name';
 
 // store: storage.js's store. rules: { lessons: [n], textures: ['item/diamond', ...] }.
-// Returns the file's text.
+// Returns { ok: true, text }, or { ok: false, reason: 'too-big', lesson } when the file would be
+// over BACKUP_LIMIT (so it could never be loaded), naming the lesson with the most code.
 export function makeBackup(store, rules) {
   const file = { kind: KIND, v: 1, code: {}, done: [], paintings: {} };
   for (const n of rules.lessons) {
@@ -38,7 +38,12 @@ export function makeBackup(store, rules) {
   }
   const name = (store.get('mml:name') || '').trim();
   if (name) file.name = name;
-  return JSON.stringify(file, null, 1);
+  const text = JSON.stringify(file, null, 1);
+  if (text.length > BACKUP_LIMIT) {
+    const longest = Object.keys(file.code).reduce((a, b) => (file.code[b].length > file.code[a].length ? b : a));
+    return { ok: false, reason: 'too-big', lesson: Number(longest) };
+  }
+  return { ok: true, text };
 }
 
 // text: the file's contents. Returns { ok: true, backup } or { ok: false }.
@@ -58,7 +63,7 @@ export function readBackup(text, rules) {
   for (const key of Object.keys(obj.code)) {
     const n = lessonOf(key);
     const code = obj.code[key];
-    if (n === null || typeof code !== 'string' || code.length > CODE_LIMIT) return no;
+    if (n === null || typeof code !== 'string') return no;
     backup.code.set(n, code);
   }
   for (const n of obj.done) {
@@ -90,20 +95,16 @@ export function applyBackup(store, backup) {
   if (backup.name) wanted.set('mml:name', backup.name);
 
   for (const k of before.keys()) store.remove(k);
-  let ok = true;
+  // Last, tell every other open page of the site to reload (a "storage" event). If that write
+  // fails too, an old tab could write over the backup, so it counts as a failed load.
+  wanted.set('mml:loaded', String(Date.now()));
   for (const [k, v] of wanted) {
     if (!store.set(k, v)) {
-      ok = false;
-      break;
+      for (const w of wanted.keys()) store.remove(w);
+      for (const [b, old] of before) store.set(b, old);
+      return false;
     }
   }
-  if (!ok) {
-    for (const k of wanted.keys()) store.remove(k);
-    for (const [k, v] of before) store.set(k, v);
-    return false;
-  }
-  // Tells every other open page of the site to reload (a "storage" event).
-  store.set('mml:loaded', String(Date.now()));
   return true;
 }
 

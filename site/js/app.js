@@ -117,7 +117,12 @@ function keepSafe(spot, refresh) {
 
   saveBtn.addEventListener('click', () => {
     out.textContent = '';
-    saveFile(new Blob([makeBackup(store, RULES)], { type: 'application/json' }), backupFileName(new Date()));
+    const made = makeBackup(store, RULES);
+    if (!made.ok) {
+      say('note warn', 'Your work is too big for a backup file. Lesson ' + made.lesson + ' has the most code: make it shorter, or press Start over on it if you no longer need it.');
+      return;
+    }
+    saveFile(new Blob([made.text], { type: 'application/json' }), backupFileName(new Date()));
   });
 
   loadBtn.addEventListener('click', () => {
