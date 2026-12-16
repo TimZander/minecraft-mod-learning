@@ -57,6 +57,21 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 
 /* Lesson */
 .crumbs { font-size: 0.95rem; color: var(--muted); }
+/* The section bar: stays on top while scrolling; its links wrap on a narrow window. */
+.section-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem;
+  background: var(--bg); border-bottom: 2px solid var(--line);
+  padding: 0.35rem 0; font-size: 0.9rem;
+}
+.section-bar a { text-decoration: none; white-space: nowrap; padding: 0.1rem 0; }
+.section-bar a:hover { text-decoration: underline; }
+/* Tell me more */
+button.tell-more { font-size: 0.95rem; padding: 0.25rem 0.8rem; margin-bottom: 0.4rem; }
+.more { background: #f3f7ee; border-left: 5px solid #5b8c3a; border-radius: 4px; padding: 0.2rem 0.9rem 0.6rem; margin: 0.4rem 0; }
+.example-label { margin-bottom: 0.2rem; font-weight: bold; }
+.concept { border-top: 1px dashed var(--line); padding-top: 0.7rem; margin-top: 0.7rem; }
+.concept:first-of-type { border-top: 0; margin-top: 0; }
 section { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 0.4rem 1.2rem 1rem; margin: 1rem 0; }
 section h2 { margin-top: 0.6rem; }
 .idea { border-top: 1px dashed var(--line); padding-top: 0.7rem; margin-top: 0.7rem; }

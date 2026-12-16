@@ -216,25 +216,34 @@ function lesson(n) {
   const nav = el('nav', 'crumbs');
   const homeLink = el('a', null, '← All lessons');
   homeLink.href = '../index.html';
-  nav.append(homeLink, el('span', null, ' · Lesson ' + n + ' of ' + LESSONS.length));
+  const conceptsLink = el('a', null, 'Concepts');
+  conceptsLink.href = '../concepts.html';
+  nav.append(homeLink, el('span', null, ' · Lesson ' + n + ' of ' + LESSONS.length + ' · '), conceptsLink);
   main.appendChild(nav);
+  // lessons, "Lessons have a section bar": filled once the parts are drawn.
+  const bar = el('nav', 'section-bar');
+  bar.setAttribute('aria-label', 'Parts of this lesson');
+  main.appendChild(bar);
   main.appendChild(el('h1', null, 'Lesson ' + n + ': ' + L.title));
   const banners = el('div', 'banners');
   main.appendChild(banners);
   storageNote(banners);
   nudge(n, banners);
 
-  const section = (heading, cls) => {
+  const parts = [];
+  const section = (heading, cls, id, label) => {
     const s = el('section', cls);
+    s.id = id;
     s.appendChild(el('h2', null, heading));
     main.appendChild(s);
+    parts.push({ s, label });
     return s;
   };
 
-  const goal = section('Goal', 'goal');
+  const goal = section('Goal', 'goal', 'goal', 'Goal');
   goal.appendChild(el('p', null)).appendChild(rich(L.goal, setupHref));
 
-  const ideas = section(L.ideas.length === 1 ? 'New idea' : 'New ideas', 'ideas');
+  const ideas = section(L.ideas.length === 1 ? 'New idea' : 'New ideas', 'ideas', 'ideas', 'Ideas');
   for (const idea of L.ideas) {
     const card = el('div', 'idea');
     card.appendChild(el('h3', null, idea.name));
@@ -242,14 +251,27 @@ function lesson(n) {
     const sc = el('p', 'scratch-line');
     sc.append(el('span', 'scratch-label', 'In Scratch: '), scratchBlock(idea.scratch));
     card.appendChild(sc);
+    // lessons, "Each idea has a Tell me more": a toggle, closed at first.
+    const more = ideaMore(idea, setupHref);
+    more.hidden = true;
+    more.id = 'more-' + idea.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const moreBtn = el('button', 'tell-more', 'Tell me more');
+    moreBtn.type = 'button';
+    moreBtn.setAttribute('aria-expanded', 'false');
+    moreBtn.setAttribute('aria-controls', more.id);
+    moreBtn.addEventListener('click', () => {
+      more.hidden = !more.hidden;
+      moreBtn.setAttribute('aria-expanded', String(!more.hidden));
+    });
+    card.append(moreBtn, more);
     ideas.appendChild(card);
   }
 
-  const how = section('How it works', 'explanation');
+  const how = section('How it works', 'explanation', 'how-it-works', 'How it works');
   for (const p of L.explanation) how.appendChild(el('p', null)).appendChild(rich(p, setupHref));
 
   // The code, its editor and its buttons.
-  const codeSec = section('The code', 'code');
+  const codeSec = section('The code', 'code', 'the-code', 'Code');
   const file = L.files.find((f) => f.editable);
   const fileLine = el('p', 'file-path');
   fileLine.append(document.createTextNode('File: '), el('code', null, file.path));
@@ -350,12 +372,12 @@ function lesson(n) {
     await copyLink(shareOut, link, 'Link copied! Paste it to a friend.', 'Share link');
   });
 
-  const steps = section('Try it in the game', 'steps');
+  const steps = section('Try it in the game', 'steps', 'try-it', 'Try it');
   const ol = el('ol');
   for (const s of L.steps) ol.appendChild(el('li', null)).appendChild(rich(s, setupHref));
   steps.appendChild(ol);
 
-  const ch = section('Challenge', 'challenge');
+  const ch = section('Challenge', 'challenge', 'challenge', 'Challenge');
   ch.appendChild(el('p', null)).appendChild(rich(L.challenge, setupHref));
   const hintBtn = el('button', null, 'Hint');
   hintBtn.type = 'button';
@@ -370,7 +392,7 @@ function lesson(n) {
   ch.append(hintBtn, hint);
 
   if (L.explore) {
-    const ex = section('Explore more (extra credit)', 'explore');
+    const ex = section('Explore more (extra credit)', 'explore', 'explore-more', 'Explore more');
     const e = L.explore;
     ex.appendChild(el('p', null)).appendChild(rich('Just for fun: the next lessons don\'t need this. This lesson used ' + e.thing + '. ' + e.text, setupHref));
     const ul = el('ul');
@@ -414,6 +436,21 @@ function lesson(n) {
   }
   foot.append(doneBtn, pn);
   main.appendChild(foot);
+
+  // The bar's links scroll without touching the address, so a share link's "#s=" and the
+  // Back button stay as they were.
+  for (const { s, label } of parts) {
+    const a = el('a', null, label);
+    a.href = '#' + s.id;
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollBelowBar(s, bar);
+    });
+    bar.appendChild(a);
+  }
+  // A link to a part (the Concepts page links to "#ideas") lands there once it is drawn.
+  const target = location.hash.length > 1 && !location.hash.startsWith('#s=') && document.getElementById(location.hash.slice(1));
+  if (target && target.parentNode === main) scrollBelowBar(target, bar);
 
   runCheck(editor.value);
   openShareLink(n, editor, painter, banners, codeKey);
@@ -572,6 +609,45 @@ async function review() {
   await draw();
 }
 
+function scrollBelowBar(part, bar) {
+  const top = part.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 8;
+  window.scrollTo(0, Math.max(0, top));
+}
+
+// An idea's longer explanation and its example (lessons, "Each idea has a Tell me more").
+function ideaMore(idea, setupHref) {
+  const box = el('div', 'more');
+  for (const p of idea.more) box.appendChild(el('p', null)).appendChild(rich(p, setupHref));
+  box.appendChild(el('p', 'example-label', 'For example:'));
+  box.appendChild(codeBlock(idea.example));
+  return box;
+}
+
+// lessons, "A Concepts page lists every idea": drawn from the lessons, in their order.
+function concepts() {
+  const main = document.querySelector('main');
+  for (const L of LESSONS) {
+    const sec = el('section', 'concept-lesson');
+    sec.appendChild(el('h2', null, 'Lesson ' + L.n + ': ' + L.title));
+    for (const idea of L.ideas) {
+      const c = el('div', 'concept');
+      c.appendChild(el('h3', null, idea.name));
+      c.appendChild(el('p', null)).appendChild(rich(idea.text, 'setup.html'));
+      const sc = el('p', 'scratch-line');
+      sc.append(el('span', 'scratch-label', 'In Scratch: '), scratchBlock(idea.scratch));
+      c.appendChild(sc);
+      c.appendChild(ideaMore(idea, 'setup.html'));
+      const go = el('p', null);
+      const a = el('a', 'lesson-link', 'Learn it in lesson ' + L.n + ': ' + L.title + ' →');
+      a.href = 'lessons/' + L.n + '.html#ideas';
+      go.appendChild(a);
+      c.appendChild(go);
+      sec.appendChild(c);
+    }
+    main.appendChild(sec);
+  }
+}
+
 // Code shown coloured, as text only: each token goes in with textContent.
 function codeBlock(text) {
   const pre = el('pre', 'review-code');
@@ -610,4 +686,5 @@ if ((body.dataset.page === 'home' || body.dataset.lesson) && store.ok && moveSav
 if (body.dataset.page === 'home') home();
 if (body.dataset.page === 'setup') setup();
 if (body.dataset.page === 'review') review();
+if (body.dataset.page === 'concepts') concepts();
 if (body.dataset.lesson) lesson(Number(body.dataset.lesson));
