@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "pins": {
+    "script-editor": {
+      "Matching brackets and quote marks are shown": null,
+      "A bracket or quote mark with no partner is shown as a mistake": null
+    }
+  }
+}
