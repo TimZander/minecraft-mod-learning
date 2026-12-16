@@ -46,6 +46,11 @@ ideas, lesson 8's equation play (see Open Questions).
    - `offset(i * 2 - 10, 6, 0)`: the same 10 diamonds, spread twice as wide.
    - `offset(i, i, 0)`: a diagonal staircase of diamonds going up.
    - `offset(i - 5, 6 + i, 0)`: a sloped line; the high end lands last.
+   - `offset(i - 5, 6 + Math.floor(Math.random() * 5), 0)`: each diamond starts at a random
+     height, 6 to 10 blocks up, so they land one after another like real rain. Random numbers
+     came in lesson 4 (the "Each idea is taught once" rule: the text says so, it doesn't teach
+     them again). Owner, 2026-12-16: the equation lesson must use random numbers somewhere, and
+     only after they have been introduced; lesson 4 comes before lesson 8, so it holds.
    **Assumption this change proceeds on:** not built here. Once the owner picks (this version,
    a changed one, or a numbered step instead of Explore more), it is its own small change.
 2. **Where the Concepts link goes on the home page.** Assumption: a line under the lesson
