@@ -84,3 +84,17 @@ typing `/reload` and `/hello` each time, and say what each shows. A last step SH
 
 - **WHEN** the learner reads lesson 3's text and starter code
 - **THEN** neither uses `Math.random`
+
+### Requirement: Lesson 8 plays with the equation
+
+Lesson 8, "Item rain", SHALL end with an "Explore more" part, marked as extra credit, about the
+equation in `offset(i - 5, 6, 0)`. It SHALL give at least three changes to that equation to
+try, each saying what he will see, and at least one SHALL use a random number, saying that
+random numbers came in lesson 4. It SHALL link to where to read more.
+
+#### Scenario: Reading lesson 8's Explore more
+
+- **WHEN** the learner reaches the end of lesson 8
+- **THEN** an "Explore more" part says it is extra credit, gives changes to the equation such
+  as `i * 2 - 10` (a wider spread) and `offset(i, i, 0)` (a diagonal line going up), each with
+  what he will see, and one change uses `Math.random()` and says random numbers came in lesson 4

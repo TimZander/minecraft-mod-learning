@@ -9,7 +9,7 @@ Lessons are drawn by `site/js/app.js` from the data in `site/lessons/lessons.js`
 page, quick movement inside a lesson, and a hands-on look at list positions in lesson 3.
 
 **Non-Goals:** new ideas, new lessons, a search box, a glossary of words that aren't lesson
-ideas, lesson 8's equation play (see Open Questions).
+ideas.
 
 ## Decisions
 
@@ -28,6 +28,16 @@ ideas, lesson 8's equation play (see Open Questions).
   `event.player.tell(messages[next])`. The last of them says to put `messages[next]` back, so
   the lesson ends with the code its goal describes.
 
+- **Lesson 8 plays with the equation** in an "Explore more" part (owner, 2026-12-16: in this
+  change, as extra credit, and using random numbers, which lesson 4 introduced). Four tries,
+  each saying what he'll see:
+  - `offset(i * 2 - 10, 6, 0)`: the same 10 diamonds, spread twice as wide.
+  - `offset(i, i, 0)`: a diagonal line of diamonds going up from your feet.
+  - `offset(i - 5, 6 + i, 0)`: a sloped line; the high end lands last.
+  - `offset(i - 5, 6 + Math.floor(Math.random() * 5), 0)`: each diamond starts at a random
+    height, 6 to 10 blocks up, so they land one after another like real rain. The text says
+    random numbers came in lesson 4 rather than teaching them again.
+
 ## Risks / Trade-offs
 
 - `messages[5]`: KubeJS turns the missing value into the chat text `null`
@@ -39,20 +49,6 @@ ideas, lesson 8's equation play (see Open Questions).
 
 ## Open Questions
 
-1. **Lesson 8: play with the equation?** (owner, 2026-12-16: "it could be interesting to
-   include ... playing around with equations"). Proposal: an "Explore more" part on lesson 8
-   (extra credit, like lessons 1–4) named "the equation `i - 5`", with three things to try,
-   each saying what he'll see:
-   - `offset(i * 2 - 10, 6, 0)`: the same 10 diamonds, spread twice as wide.
-   - `offset(i, i, 0)`: a diagonal staircase of diamonds going up.
-   - `offset(i - 5, 6 + i, 0)`: a sloped line; the high end lands last.
-   - `offset(i - 5, 6 + Math.floor(Math.random() * 5), 0)`: each diamond starts at a random
-     height, 6 to 10 blocks up, so they land one after another like real rain. Random numbers
-     came in lesson 4 (the "Each idea is taught once" rule: the text says so, it doesn't teach
-     them again). Owner, 2026-12-16: the equation lesson must use random numbers somewhere, and
-     only after they have been introduced; lesson 4 comes before lesson 8, so it holds.
-   **Assumption this change proceeds on:** not built here. Once the owner picks (this version,
-   a changed one, or a numbered step instead of Explore more), it is its own small change.
-2. **Where the Concepts link goes on the home page.** Assumption: a line under the lesson
+1. **Where the Concepts link goes on the home page.** Assumption: a line under the lesson
    list, "All the ideas in one place: Concepts", and a "Concepts" link in each lesson's top
    line next to "← All lessons".

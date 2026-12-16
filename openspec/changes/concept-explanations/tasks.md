@@ -6,7 +6,8 @@
 ## 2. Tests first (seen to fail)
 
 - [ ] 2.1 `tests/lessons.test.mjs`: every idea has a longer explanation and an example; lesson 3's
-  fixed-number steps; no random in lesson 3
+  fixed-number steps; no random in lesson 3;
+  lesson 8's Explore more
 - [ ] 2.2 `tests/browser/smoke.mjs`: Tell me more opens and closes; the Concepts page lists every
   idea with its lesson link, and is linked from home and lessons; the section bar links every
   present part, stays on top, and fits 1024 px and 375 px without sideways scrolling
@@ -15,6 +16,7 @@
 
 - [ ] 3.1 Write `more` and `example` for every idea in `site/lessons/lessons.js`
 - [ ] 3.2 Lesson 3's fixed-number steps
+- [ ] 3.3 Lesson 8's Explore more about its equation, with a random try
 
 ## 4. Pages
 
@@ -31,3 +33,4 @@
 
 - [ ] 6.1 Owner looks at the preview: Tell me more, the Concepts page, the section bar on a phone
 - [ ] 6.2 Owner's in-game check: lesson 3's `messages[5]` step shows `null` in chat
+- [ ] 6.3 Owner's in-game check: lesson 8's random-height try makes diamonds land one after another
