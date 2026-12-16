@@ -81,7 +81,43 @@ pair, so a missing or extra bracket stands out.
 - **WHEN** the code is `go() }` and the cursor is just after the `}`
 - **THEN** the `}` is marked as having no partner
 
+#### Scenario: Just typed
+
+- **WHEN** the learner types `go(` and nothing after it
+- **THEN** the `(` is marked as having no partner until he types the `)`, and then both are
+  marked as a pair
+
 #### Scenario: A string left open
 
 - **WHEN** the code holds `tell('Hello)` and the cursor is just after the `'`
 - **THEN** that `'` is marked as having no partner
+
+### Requirement: Brackets are coloured by how deeply they are nested
+
+The code box SHALL colour every bracket in code that has a partner by how deeply it is nested,
+the same colour for both brackets of a pair, cycling through at least three colours, so pairs
+can be told apart at a glance. A bracket with no partner SHALL have none of these colours.
+
+#### Scenario: Three levels
+
+- **WHEN** the code is `run(() => { go([1]) })`
+- **THEN** the outer `( )`, the `{ }`, the `( )` of `go` and the `[ ]` each have one colour for
+  both their brackets, and each pair's colour differs from the pair just outside it
+
+#### Scenario: A bracket with no partner
+
+- **WHEN** the code is `go() }`
+- **THEN** the `( )` have a depth colour and the `}` has none
+
+### Requirement: The code box runs on CodeMirror 5, copied into the site
+
+The code box SHALL be built on CodeMirror 5, copied into `site/` with its licence and served
+from the site itself, so the site still makes no third-party requests and needs no build step.
+Its colours, line numbers, Tab and Escape behaviour and the rules for shared code stay as the
+other requirements of this capability say.
+
+#### Scenario: Loading a lesson
+
+- **WHEN** someone opens a lesson page with the browser's network log open
+- **THEN** CodeMirror's files load from the site's own host, and the code box shows the
+  lesson's code with line numbers

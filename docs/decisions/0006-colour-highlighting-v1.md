@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by [0026](0026-code-box-on-codemirror-5.md)
 date: 2026-12-11
 decision-makers: the owner
 ---
