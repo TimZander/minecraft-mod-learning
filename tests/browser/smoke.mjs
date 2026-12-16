@@ -1260,11 +1260,32 @@ await check('typing: Enter keeps the indent; } never moves the line; Shift-Tab l
   await page.keyboard.press('Enter');
   await page.keyboard.type('x');
   assert.equal(await box(page).inputValue(), 'if (a) {\n  go()\n  x');
+  // After a line ending in {, smart indenting would add an indent; copying the line's adds none.
+  await cmAt(page, 'if (a) {', 0, 8);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x');
+  assert.equal(await box(page).inputValue(), 'if (a) {\nx');
+  await cmAt(page, 'a()\nb()\n', 0, 1);
+  await page.keyboard.press('Control+d');
+  assert.equal(await box(page).inputValue(), 'a()\nb()\n', 'Ctrl-D deletes nothing');
   await cmAt(page, 'if (a) {\n    ', 1, 4);
   await page.keyboard.type('}');
   assert.equal(await box(page).inputValue(), 'if (a) {\n    }');
   await page.keyboard.press('Shift+Tab');
   assert.equal(await box(page).focused(), false);
+  assert.ok(await page.evaluate(() => !!(document.activeElement.compareDocumentPosition(document.querySelector('.CodeMirror')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the focus moved back, to a control before the box');
+  await ctx.close();
+});
+await check('error mark: stays when the code is replaced with code that has the same mistake line', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [true]);
+  await page.goto(base + 'lessons/1.html');
+  await box(page).fill('a()\nb()\nc(\n');
+  await page.waitForTimeout(300);
+  assert.equal(await page.textContent('.error-line .CodeMirror-linenumber'), '3');
+  await box(page).fill('x()\ny()\nz(\n');
+  await page.waitForTimeout(300);
+  assert.equal(await page.textContent('.error-line .CodeMirror-linenumber'), '3');
   await ctx.close();
 });
 await check('codemirror: its files come from the site itself', async () => {
@@ -1274,6 +1295,8 @@ await check('codemirror: its files come from the site itself', async () => {
   await page.waitForSelector('.CodeMirror');
   const mine = requested.slice(sent);
   for (const f of ['codemirror.js', 'javascript.js', 'codemirror.css']) assert.ok(mine.some((u) => u.endsWith('/vendor/codemirror/' + f)), f);
+  assert.match(await box(page).inputValue(), /PlayerEvents\.loggedIn/);
+  assert.ok((await page.$$('.CodeMirror-linenumber')).length >= 3, 'line numbers');
   assert.deepEqual(page.offHost, []);
   await ctx.close();
 });
@@ -1285,6 +1308,8 @@ await check('codemirror missing: the earlier code box, which edits and downloads
   await ta.waitFor();
   assert.match(await ta.inputValue(), /PlayerEvents\.loggedIn/);
   assert.ok((await page.$$('.gutter .ln')).length >= 3, 'line numbers');
+  const colours = await page.$$eval('.highlight span', (ss) => new Set(ss.map((x) => getComputedStyle(x).color)).size);
+  assert.ok(colours >= 3, 'colours');
   await ta.fill("PlayerEvents.loggedIn(event => {\n  event.player.tell('Plain box')\n})\n");
   const { files } = await download(page);
   assert.match(files[0].data.toString(), /Plain box/);
