@@ -31,21 +31,17 @@ export function createEditor(parent, { value, label, onChange }) {
     configureMouse: () => ({ addNew: false }),
     viewportMargin: Infinity,
     screenReaderLabel: label || 'Code',
-    extraKeys: {
-      Tab: (ed) => {
-        if (escaped) {
-          escaped = false;
-          return CM.Pass;
-        }
-        ed.replaceSelection('  ');
-        return undefined;
-      },
-      'Shift-Tab': () => CM.Pass,
-    },
+    extraKeys: { Tab: (ed) => ed.replaceSelection('  ') },
   });
+  // A Tab after Escape, and Shift-Tab, are left to the browser, which moves the focus.
+  // (CodeMirror.Pass would only hand them to CodeMirror's next keymap.)
   cm.on('keydown', (ed, e) => {
-    if (e.key === 'Escape') escaped = true;
-    else if (e.key !== 'Tab') escaped = false;
+    if (e.key === 'Tab' && (escaped || e.shiftKey)) {
+      e.codemirrorIgnore = true;
+      escaped = false;
+      return;
+    }
+    escaped = e.key === 'Escape';
   });
   cm.on('blur', () => { escaped = false; });
 

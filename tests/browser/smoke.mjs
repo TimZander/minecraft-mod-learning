@@ -1242,7 +1242,7 @@ await check('rainbow: each pair one colour, different from the pair around it; a
   await page.goto(base + 'lessons/1.html');
   await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.setValue('run(() => { go([1]) })'));
   const rb = await page.$$eval('.CodeMirror-code [class*="cm-rb-"]', (ss) => ss.map((s) => [s.textContent, /cm-rb-(\d)/.exec(s.className)[1]]));
-  assert.deepEqual(rb.map((x) => x[0]).join(''), '(()){([])}');
+  assert.deepEqual(rb.map((x) => x[0]).join(''), '(()){([])})');
   const d = rb.map((x) => x[1]);
   // ( ( ) { ( [ ] ) } ): pairs 0-9, 1-2, 3-8, 4-7, 5-6
   for (const [a, b] of [[0, 9], [1, 2], [3, 8], [4, 7], [5, 6]]) assert.equal(d[a], d[b]);
