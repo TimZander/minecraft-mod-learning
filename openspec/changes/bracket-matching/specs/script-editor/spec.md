@@ -5,15 +5,16 @@
 ### Requirement: Matching brackets and quote marks are shown
 
 While the code box has the focus and no text is selected, the box SHALL mark the bracket or
-quote mark next to the cursor and its partner, and nothing else. It is the character just before
-the cursor if that is one, else the one just after. Brackets are `( ) { } [ ]` in code; a quote
-mark is the first or last character of a string. Moving away, or leaving the box, SHALL remove
-the marks.
+quote mark next to the cursor and its partner, and nothing else: the character just before the
+cursor if it is one, else the one just after. Brackets are `( ) { } [ ]` in code; quote marks
+are a string's opening quote and, if it has one, its closing quote. Otherwise, nothing SHALL
+be marked.
 
-#### Scenario: The end of a lesson
+#### Scenario: A block
 
-- **WHEN** the learner clicks just after the `{` at the end of lesson 1's second line
-- **THEN** that `{` and the `}` on the last line are marked, and no other character is
+- **WHEN** the code is `run(() => {` on line 1, `go()` on line 2 and `})` on line 3, and the
+  learner clicks just after the `{` on line 1
+- **THEN** that `{` and the `}` on line 3 are marked, and no other character is
 
 #### Scenario: Nested brackets
 
@@ -40,27 +41,45 @@ the marks.
 - **WHEN** the cursor is next to the `(` in `'Hi :('`, or next to a `{` in a comment
 - **THEN** nothing is marked
 
-#### Scenario: Leaving the box
+#### Scenario: Selecting or leaving
 
-- **WHEN** a pair is marked and the learner clicks outside the code box
+- **WHEN** a pair is marked and the learner selects some text, or clicks outside the code box
 - **THEN** nothing is marked
 
-### Requirement: A bracket or quote mark with no partner is shown as a mistake
+### Requirement: Brackets pair up the way the syntax check reads them
 
-When the bracket next to the cursor has no partner, or is closed by the wrong kind of bracket,
-or the quote mark next to it opens a string that is never closed, the box SHALL mark that one
-character in a different way from a matching pair, so a missing or extra bracket stands out.
+A bracket the syntax check names in its message (never closed, nothing to close, or not
+matching the bracket it closes) SHALL have no partner, and the other brackets SHALL pair up as
+if it weren't there, so the marks and the message agree about where a bracket is missing.
 
-#### Scenario: A missing closing bracket
+#### Scenario: A missing closing bracket inside a block
 
-- **WHEN** the learner deletes the last `}` of lesson 1 and puts the cursor just after the `{`
-  on the second line
-- **THEN** that `{` is marked as having no partner
+- **WHEN** the code is `run(() => {` on line 1, `  if (ok) {` on line 2, `  go()` on line 3
+  and `})` on line 4, so the check says the `{` on line 2 is never closed, and the cursor is
+  just after the `{` on line 1
+- **THEN** that `{` and the `}` on line 4 are marked as a pair
 
 #### Scenario: The wrong kind
 
-- **WHEN** the code holds `(]` and the cursor is just after the `(`
-- **THEN** the `(` is marked as having no partner
+- **WHEN** the code is `( ] )` and the cursor is just after the `(`
+- **THEN** the `(` and the last `)` are marked as a pair, and the `]` has no partner
+
+### Requirement: A bracket or quote mark with no partner is shown as a mistake
+
+When the bracket next to the cursor has no partner, or the quote mark next to it opens a string
+that is never closed, the box SHALL mark that one character in a different way from a matching
+pair, so a missing or extra bracket stands out.
+
+#### Scenario: A missing closing bracket
+
+- **WHEN** the code is `run(() => {` on line 1 and `go()` on line 2, and the cursor is just
+  after the `{`
+- **THEN** that `{` is marked as having no partner
+
+#### Scenario: An extra closing bracket
+
+- **WHEN** the code is `go() }` and the cursor is just after the `}`
+- **THEN** the `}` is marked as having no partner
 
 #### Scenario: A string left open
 

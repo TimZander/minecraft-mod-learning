@@ -3,6 +3,7 @@
   "pins": {
     "script-editor": {
       "Matching brackets and quote marks are shown": null,
+      "Brackets pair up the way the syntax check reads them": null,
       "A bracket or quote mark with no partner is shown as a mistake": null
     }
   }
