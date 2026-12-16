@@ -98,6 +98,35 @@ section h2 { margin-top: 0.6rem; }
 .t-keyword { color: #c69cff; font-weight: bold; }
 .t-name { color: #e6e6e6; }
 .t-punct { color: #9fb3c8; }
+/* The code box on CodeMirror 5 (ADR 0026): the same dark look, and every token class the
+   JavaScript mode uses readable on it. */
+.cm-editor { display: block; }
+.cm-editor .CodeMirror { height: auto; min-height: 6rem; background: var(--code-bg); color: var(--code-ink); font-family: var(--mono); font-size: 16px; line-height: 1.5; border-radius: 8px; }
+.cm-editor .CodeMirror-lines { padding: 0.6rem 0; }
+.cm-editor .CodeMirror pre.CodeMirror-line, .cm-editor .CodeMirror pre.CodeMirror-line-like { padding: 0 0.8rem; }
+.cm-editor .CodeMirror-gutters { background: var(--code-bg); border-right: 1px solid #343b4a; }
+.cm-editor .CodeMirror-linenumber { color: #7d8590; padding: 0 0.5rem 0 0.4rem; min-width: 1.6rem; }
+.cm-editor .error-line .CodeMirror-linenumber { color: #fff; background: var(--bad); border-radius: 3px; }
+.cm-editor .CodeMirror-cursor { border-left: 2px solid #fff; }
+.cm-editor .CodeMirror-selected, .cm-editor .CodeMirror-focused .CodeMirror-selected { background: rgba(120, 160, 255, 0.4); }
+.cm-editor .cm-comment { color: #8fbf7f; font-style: italic; }
+.cm-editor .cm-string, .cm-editor .cm-string-2 { color: #f2c46d; }
+.cm-editor .cm-number { color: #ff9e7a; }
+.cm-editor .cm-keyword, .cm-editor .cm-atom { color: #c69cff; font-weight: bold; }
+.cm-editor .cm-def, .cm-editor .cm-variable, .cm-editor .cm-variable-2, .cm-editor .cm-variable-3,
+.cm-editor .cm-property, .cm-editor .cm-qualifier, .cm-editor .cm-builtin, .cm-editor .cm-meta { color: #e6e6e6; }
+.cm-editor .cm-operator { color: #9fb3c8; }
+.cm-editor .cm-error { color: inherit; background: none; }
+/* Rainbow brackets: one colour per nesting depth, cycled. */
+.cm-editor .cm-rb-0 { color: #ff7eb6; }
+.cm-editor .cm-rb-1 { color: #4fc1ff; }
+.cm-editor .cm-rb-2 { color: #7ee787; }
+.cm-editor .cm-rb-3 { color: #f0f0a0; }
+/* The bracket or quote mark next to the cursor and its partner; and one with no partner, in an
+   orange about 8:1 on the code background, also underlined so it doesn't rest on colour. */
+.cm-editor .cm-pair { background: rgba(255, 255, 255, 0.18); outline: 1px solid #9aa4b8; border-radius: 2px; }
+.cm-editor .cm-nopair { color: #ffa94d; border: 1px solid #ffa94d; border-radius: 2px; text-decoration: underline wavy #ffa94d; }
+
 .check-status p { margin: 0.4rem 0 0; }
 .check-status.good { color: var(--good); }
 .check-status.bad { color: var(--bad); font-weight: bold; }
