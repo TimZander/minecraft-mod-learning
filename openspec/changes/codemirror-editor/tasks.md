@@ -21,6 +21,6 @@
 
 ## 4. Finish
 
-- [ ] 4.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
+- [x] 4.1 `npm test` and `node tests/browser/smoke.mjs` pass (also with the CI headless shell)
 - [ ] 4.2 `/sdd:conformance-review codemirror-editor`, findings routed through `/sdd:spec-fix`
 - [x] 4.3 ADR for the design's decisions if needed beyond ADR 0026 (none needed: 0026 records the choice; the rest is in the design)
