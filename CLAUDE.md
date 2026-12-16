@@ -24,7 +24,9 @@ Minecraft mods as KubeJS scripts. The owner is a parent; the learner is his son.
 ## Agent gotchas
 
 - **Deploys:** the cloud proxy blocks `pages.dev` and `workers.dev`. Verify a deploy from the
-  `deploy.yml` job log instead: no "alias URL" line means it went to production.
+  `deploy.yml` job log (no "alias URL" line means it went to production), or fetch the live
+  site at https://minecraft.timzander.com, which the SDD environment allows. Pages serves
+  `x.html` as `/x` with a 308 redirect; relative links and `#` hashes survive it.
 - **Browser bench in CI:** CI's Chromium crashes when a page reads an OPFS handle back from
   IndexedDB, so the Send to game checks use a localStorage fake folder (ADR 0015). The
   preinstalled local Chromium doesn't crash; reproduce CI with
