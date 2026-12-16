@@ -1,7 +1,7 @@
 ## 1. Spec
 
-- [ ] 1.1 Pin the deltas and pass `bash scripts/sdd/check-specs.sh --worktree`
-- [ ] 1.2 `/sdd:spec-review concept-explanations` (at most 3 rounds)
+- [x] 1.1 Pin the deltas and pass `bash scripts/sdd/check-specs.sh --worktree`
+- [x] 1.2 `/sdd:spec-review concept-explanations` (at most 3 rounds)
 
 ## 2. Tests first (seen to fail)
 
