@@ -8,7 +8,7 @@ While the code box has the focus and no text is selected, the box SHALL mark the
 quote mark next to the cursor and its partner, and nothing else: the character just before the
 cursor if it is one, else the one just after. Brackets are `( ) { } [ ]` in code; quote marks
 are a string's opening quote and, if it has one, its closing quote. Otherwise, nothing SHALL
-be marked.
+be marked. The depth colours below are not marks.
 
 #### Scenario: A block
 
@@ -38,7 +38,7 @@ be marked.
 
 #### Scenario: In a string or a comment
 
-- **WHEN** the cursor is next to the `(` in `'Hi :('`, or next to a `{` in a comment
+- **WHEN** the cursor is just before the `(` in `'Hi :('`, or just before a `{` in a comment
 - **THEN** nothing is marked
 
 #### Scenario: Selecting or leaving
@@ -48,9 +48,10 @@ be marked.
 
 ### Requirement: Brackets pair up the way the syntax check reads them
 
-A bracket the syntax check names in its message (never closed, nothing to close, or not
-matching the bracket it closes) SHALL have no partner, and the other brackets SHALL pair up as
-if it weren't there, so the marks and the message agree about where a bracket is missing.
+When the code doesn't compile and the syntax check's message blames one bracket (one never
+closed, one with nothing to close, or a closing bracket that doesn't match), that bracket SHALL
+have no partner, and the others SHALL pair up in order as if it weren't there. Otherwise every
+bracket SHALL pair up in order. So the marks and the message agree.
 
 #### Scenario: A missing closing bracket inside a block
 
@@ -64,11 +65,17 @@ if it weren't there, so the marks and the message agree about where a bracket is
 - **WHEN** the code is `( ] )` and the cursor is just after the `(`
 - **THEN** the `(` and the last `)` are marked as a pair, and the `]` has no partner
 
+#### Scenario: Untidy but correct
+
+- **WHEN** the code compiles but its indenting is untidy, like `a(function() {` on line 1,
+  `  b({` on line 2, `})` on line 3 and `  })` on line 4
+- **THEN** every bracket has a partner: the `{` on line 2 pairs with the `}` on line 3
+
 ### Requirement: A bracket or quote mark with no partner is shown as a mistake
 
 When the bracket next to the cursor has no partner, or the quote mark next to it opens a string
-that is never closed, the box SHALL mark that one character in a different way from a matching
-pair, so a missing or extra bracket stands out.
+that is never closed, the box SHALL mark that one character in the page's warning orange, unlike
+a matching pair, so a missing or extra bracket stands out, also right after he types it.
 
 #### Scenario: A missing closing bracket
 
@@ -98,11 +105,12 @@ The code box SHALL colour every bracket in code that has a partner by how deeply
 the same colour for both brackets of a pair, cycling through at least three colours, so pairs
 can be told apart at a glance. A bracket with no partner SHALL have none of these colours.
 
-#### Scenario: Three levels
+#### Scenario: Nested pairs
 
 - **WHEN** the code is `run(() => { go([1]) })`
-- **THEN** the outer `( )`, the `{ }`, the `( )` of `go` and the `[ ]` each have one colour for
-  both their brackets, and each pair's colour differs from the pair just outside it
+- **THEN** the outer `( )`, the arrow's `( )`, the `{ }`, the `( )` of `go` and the `[ ]` each
+  have one colour for both their brackets, and each pair's colour differs from the pair just
+  outside it
 
 #### Scenario: A bracket with no partner
 
@@ -114,10 +122,16 @@ can be told apart at a glance. A bracket with no partner SHALL have none of thes
 The code box SHALL be built on CodeMirror 5, copied into `site/` with its licence and served
 from the site itself, so the site still makes no third-party requests and needs no build step.
 Its colours, line numbers, Tab and Escape behaviour and the rules for shared code stay as the
-other requirements of this capability say.
+other requirements of this capability say. If CodeMirror can't load, the box SHALL still work
+as a plain text box.
 
 #### Scenario: Loading a lesson
 
 - **WHEN** someone opens a lesson page with the browser's network log open
 - **THEN** CodeMirror's files load from the site's own host, and the code box shows the
   lesson's code with line numbers
+
+#### Scenario: CodeMirror missing
+
+- **WHEN** CodeMirror's file fails to load on a lesson page
+- **THEN** the lesson's code is in a plain box he can edit, and Download still works
