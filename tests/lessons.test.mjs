@@ -239,7 +239,9 @@ test('every idea has a longer explanation and a small example, with no challenge
       }
     }
   }
-  // Lesson 1's challenge: the player's name.
+  // Lesson 10's challenge (repaint a second thing) has no pattern; its idea's example only gives
+  // items from a list, never a texture. Lesson 1's challenge: the player's name.
+  for (const idea of L(10).ideas) assert.doesNotMatch(idea.more.join(' ') + idea.example, /\.png|texture|repaint/i, 'lesson 10 ' + idea.name);
   for (const l of LESSONS) for (const idea of l.ideas) assert.doesNotMatch(idea.more.join(' ') + idea.example, /username/, l.n + ' ' + idea.name);
 });
 
@@ -279,6 +281,6 @@ test("lesson 8 ends with an Explore more about its equation, one try random, cre
   assert.match(random[0], /lesson 4/);
   assert.match(e.tries.join(' '), /i \* 2 - 10/);
   assert.match(e.tries.join(' '), /offset\(i, i, 0\)/);
-  for (const t of e.tries) assert.match(t, /:|see|land/, 'says what he will see: ' + t);
+  for (const t of e.tries) assert.match(t, /\byou see\b|\bland\b/, 'says what he will see: ' + t);
   assert.match(e.link.href, /^https:\/\/kubejs\.com\/?$/);
 });

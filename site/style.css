@@ -64,6 +64,7 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
   background: var(--bg); border-bottom: 2px solid var(--line);
   padding: 0.35rem 0; font-size: 0.9rem;
 }
+main > section { scroll-margin-top: var(--bar-h, 5rem); }
 .section-bar a { text-decoration: none; white-space: nowrap; padding: 0.1rem 0; }
 .section-bar a:hover { text-decoration: underline; }
 /* Tell me more */

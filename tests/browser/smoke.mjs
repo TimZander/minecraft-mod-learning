@@ -1363,10 +1363,13 @@ await check('concepts: every idea in lesson order, with Scratch block, explanati
   assert.equal(entries.find((e) => e.name === 'Loop').href, 'lessons/8.html#ideas');
   await page.click('.concept:has(h3:text-is("Loop")) a.lesson-link');
   await page.waitForSelector('section.ideas');
-  await page.waitForFunction(() => {
-    const h = document.querySelector('section.ideas h2').getBoundingClientRect();
-    return h.top >= 0 && h.top < innerHeight / 2;
-  });
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(300);
+  const m = await page.evaluate(() => ({
+    bar: document.querySelector('nav.section-bar').getBoundingClientRect().bottom,
+    h: document.querySelector('section.ideas h2').getBoundingClientRect().top,
+  }));
+  assert.ok(m.h >= m.bar && m.h < 800 / 2, 'ideas heading ' + m.h + ' below the bar at ' + m.bar);
   assert.match(page.url(), /lessons\/8\.html#ideas$/);
   for (const p of ['index.html', ...[1, 5, 10].map((n) => 'lessons/' + n + '.html')]) {
     await page.goto(base + p);
@@ -1401,6 +1404,7 @@ await check('section bar: one link per part, stays on top, heading shows below i
 await check('section bar: after loading a share link, a bar link asks nothing and keeps the address', async () => {
   const { ctx, page } = await newPage();
   const seen = dialogs(page, [true]);
+  // Lesson 7, not the scenario's lesson 1: the share link made earlier in the bench is for it.
   await page.goto(base + 'lessons/7.html');
   await box(page).fill('// mine\n');
   await page.goto(shareLink);
@@ -1408,6 +1412,11 @@ await check('section bar: after loading a share link, a bar link asks nothing an
   const url = page.url();
   await page.click('nav.section-bar a:text-is("Code")');
   await page.waitForTimeout(300);
+  const m = await page.evaluate(() => ({
+    bar: document.querySelector('nav.section-bar').getBoundingClientRect().bottom,
+    h: document.querySelector('section.code h2').getBoundingClientRect().top,
+  }));
+  assert.ok(m.h >= m.bar - 1 && m.h < 800, 'scrolled to the code: heading ' + m.h + ', bar ' + m.bar);
   assert.equal(page.url(), url);
   assert.equal(seen.length, 1, 'asked once, for the share link only');
   await ctx.close();

@@ -448,9 +448,11 @@ function lesson(n) {
     });
     bar.appendChild(a);
   }
-  // A link to a part (the Concepts page links to "#ideas") lands there once it is drawn.
-  const target = location.hash.length > 1 && !location.hash.startsWith('#s=') && document.getElementById(location.hash.slice(1));
-  if (target && target.parentNode === main) scrollBelowBar(target, bar);
+  // A link to a part (the Concepts page links to "#ideas"): the browser's own jump lands there,
+  // and scroll-margin-top (the bar's height, kept up to date here) keeps the heading below it.
+  const barHeight = () => document.documentElement.style.setProperty('--bar-h', (bar.offsetHeight + 8) + 'px');
+  barHeight();
+  window.addEventListener('resize', barHeight);
 
   runCheck(editor.value);
   openShareLink(n, editor, painter, banners, codeKey);

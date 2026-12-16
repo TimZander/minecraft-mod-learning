@@ -21,8 +21,9 @@ ideas.
 - **Tell me more is a toggle** under the card's short text. Unlike the challenge's Hint, which
   only opens, it closes again. It is a `<button aria-expanded>`, so a keyboard and a screen reader can use it.
 - **The Concepts page is `site/concepts.html`**, drawn by `app.js` from `LESSONS`, so a new idea
-  appears there with no extra edit. Each entry links to `lessons/<n>.html#ideas`; a lesson page drawn with that hash scrolls to its
-  ideas once it is drawn (the browser's own jump comes before the section exists).
+  appears there with no extra edit. Each entry links to `lessons/<n>.html#ideas`; the browser's own jump lands there once the page
+  has loaded, and the parts' `scroll-margin-top` (the bar's height, set from JS) keeps the
+  heading below the bar.
 - **The section bar** is a `<nav>` with `position: sticky; top: 0`, one link per section that
   exists. Each section gets an `id`, and `scroll-margin-top` keeps a heading from hiding under
   the bar. A link's press scrolls with `scrollIntoView` and prevents the default jump, so the
