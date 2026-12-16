@@ -56,6 +56,14 @@ async function download(page, label = 'Download') {
   return { name: dl.suggestedFilename(), files: readZip(fs.readFileSync(p)) };
 }
 
+// The code box runs on CodeMirror (ADR 0026): read and write its code through the instance.
+const box = (page) => ({
+  inputValue: () => page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.getValue()),
+  fill: (text) => page.evaluate((t) => document.querySelector('.CodeMirror').CodeMirror.setValue(t), text),
+  click: () => page.click('.CodeMirror-lines'),
+  focused: () => page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.hasFocus()),
+});
+
 // Home page
 await check('home: setup first, then 10 lessons, greeting, name kept', async () => {
   const { ctx, page } = await newPage();
@@ -94,19 +102,19 @@ await check('editor: typing, Tab indents, colours, edits kept, Start over', asyn
   const { ctx, page } = await newPage();
   dialogs(page, [true]);
   await page.goto(base + 'lessons/6.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Tab');
   await page.keyboard.type('let count = 5 // how many');
   const v = await ta.inputValue();
   assert.ok(v.endsWith('  let count = 5 // how many'), JSON.stringify(v.slice(-40)));
-  const colours = await page.$$eval('.highlight span', (ss) => {
+  const colours = await page.$$eval('.CodeMirror-code span', (ss) => {
     const pick = (t) => getComputedStyle(ss.find((s) => s.textContent === t)).color;
     return [pick('let'), pick('5'), pick('// how many'), pick('count')];
   });
   assert.equal(new Set(colours).size, 4, colours.join(' '));
-  assert.equal(await ta.evaluate((t) => document.activeElement === t), true, 'Tab stayed in the box');
+  assert.equal(await ta.focused(), true, 'Tab stayed in the box');
   await page.reload();
   assert.ok((await ta.inputValue()).includes('let count = 5'));
   await page.getByRole('button', { name: 'Start over', exact: true }).click();
@@ -119,13 +127,13 @@ await check('editor: typing, Tab indents, colours, edits kept, Start over', asyn
 await check('syntax: missing } names its line; backticks warned', async () => {
   const { ctx, page } = await newPage();
   await page.goto(base + 'lessons/8.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   const v = await ta.inputValue();
   // Remove the "  }" that closes the for loop opened on line 4.
   await ta.fill(v.replace('\n  }\n', '\n'));
   await page.waitForTimeout(300);
   assert.match(await page.textContent('.check-status'), /line 4.*never closed/);
-  assert.equal(await page.textContent('.gutter .ln.error'), '4');
+  assert.equal(await page.textContent('.error-line .CodeMirror-linenumber'), '4');
   await ta.fill("let a = 1\nlet b = 2\nlet c = 3\nlet m = `hi`\n");
   await page.waitForTimeout(300);
   assert.match(await page.textContent('.check-status'), /Line 4 uses a backtick/);
@@ -140,7 +148,7 @@ await check('download: lesson 6 zip has script (as typed) and texture; lesson 1 
   assert.deepEqual(files.map((f) => f.name), ['kubejs/startup_scripts/lesson6_ruby.js', 'kubejs/assets/kubejs/textures/item/ruby.png']);
   assert.deepEqual(files[1].data, fs.readFileSync(path.join(root, 'lessons/assets/ruby.png')));
   await page.goto(base + 'lessons/1.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.fill((await ta.inputValue()).replace("'Hello! Your mods are working.'", "'Welcome back, '"));
   const z = await download(page);
   assert.match(z.files[0].data.toString(), /Welcome back, /);
@@ -162,7 +170,7 @@ await check('download with a mistake: warns, Cancel stops, OK downloads', async 
   const { ctx, page } = await newPage();
   const seen = dialogs(page, [false, true]);
   await page.goto(base + 'lessons/1.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.fill((await ta.inputValue()).replace('})', ')'));
   let got = false;
   page.once('download', () => { got = true; });
@@ -187,7 +195,7 @@ let shareLink = null;
 await check('share: copies a link; opening it asks, loads, and drops #s=', async () => {
   const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
   await page.goto(base + 'lessons/7.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.fill("// friend's wand\nItemEvents.rightClicked('minecraft:blaze_rod', event => {\n  // hi\n  event.player.tell('<img src=x onerror=alert(1)>')\n})\n");
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await page.waitForSelector('.share-out .note');
@@ -199,19 +207,19 @@ await check('share: copies a link; opening it asks, loads, and drops #s=', async
   const r = await newPage();
   const seen = dialogs(r.page, [true]);
   await r.page.goto(base + 'lessons/7.html');
-  await r.page.locator('textarea.code-input').fill('// my own version\n');
+  await box(r.page).fill('// my own version\n');
   const before = requested.length;
   await r.page.goto(shareLink);
   await r.page.waitForSelector('.banners .note.good');
   assert.match(seen[0], /Load the shared version/);
   assert.match(await r.page.textContent('.banners'), /people you trust/);
-  assert.match(await r.page.locator('textarea.code-input').inputValue(), /onerror=alert\(1\)/);
+  assert.match(await box(r.page).inputValue(), /onerror=alert\(1\)/);
   assert.equal(await r.page.$$eval('img', (i) => i.length), 0, 'no <img> from the shared code');
   assert.equal(new URL(r.page.url()).hash, '');
   assert.ok(requested.slice(before).every((u) => !u.includes('s=')), 'the server never saw the shared data');
   await r.page.reload();
   assert.equal(seen.length, 1, 'reload does not ask again');
-  assert.match(await r.page.locator('textarea.code-input').inputValue(), /blaze_rod/, 'loaded code is saved');
+  assert.match(await box(r.page).inputValue(), /blaze_rod/, 'loaded code is saved');
   assert.deepEqual(r.page.errors, []);
   await r.ctx.close();
 });
@@ -220,12 +228,12 @@ await check('share link declined: own edits stay', async () => {
   const { ctx, page } = await newPage();
   dialogs(page, [false]);
   await page.goto(base + 'lessons/7.html');
-  await page.locator('textarea.code-input').fill('// my own version\n');
+  await box(page).fill('// my own version\n');
   await page.goto(shareLink);
   await page.waitForSelector('text=your own version stays');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// my own version\n');
+  assert.equal(await box(page).inputValue(), '// my own version\n');
   await page.reload();
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// my own version\n');
+  assert.equal(await box(page).inputValue(), '// my own version\n');
   await ctx.close();
 });
 
@@ -259,11 +267,11 @@ for (const [name, make] of Object.entries(attacks)) {
     const url = make();
     const lessonPath = url.includes('/10.html') ? 'lessons/10.html' : url.includes('/5.html') ? 'lessons/5.html' : 'lessons/7.html';
     await page.goto(base + lessonPath);
-    const before = await page.locator('textarea.code-input').inputValue();
+    const before = await box(page).inputValue();
     await page.goto(url);
     await page.waitForSelector("text=This share link didn't work", { timeout: 5000 });
     assert.deepEqual(seen, [], 'no question asked');
-    assert.equal(await page.locator('textarea.code-input').inputValue(), before);
+    assert.equal(await box(page).inputValue(), before);
     assert.equal(new URL(page.url()).hash, '');
     assert.equal(await page.$$eval('img', (i) => i.length), 0);
     assert.deepEqual(page.errors, []);
@@ -402,13 +410,13 @@ await check('painter: 16+ colours, colour picker, Fill all, eraser shows the che
 await check('editor: Escape then Tab leaves the box, with no indent', async () => {
   const { ctx, page } = await newPage();
   await page.goto(base + 'lessons/1.html');
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   const before = await ta.inputValue();
   await ta.click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Tab');
   assert.equal(await ta.inputValue(), before);
-  assert.equal(await ta.evaluate((t) => document.activeElement === t), false);
+  assert.equal(await ta.focused(), false);
   await ctx.close();
 });
 
@@ -426,7 +434,7 @@ await check('share: a too-big mod copies no link and says so', async () => {
   const { ctx, page } = await newPage({ permissions: ['clipboard-read', 'clipboard-write'] });
   await page.goto(base + 'lessons/5.html');
   await page.evaluate(() => navigator.clipboard.writeText('unchanged'));
-  await page.locator('textarea.code-input').fill(await page.evaluate(() => {
+  await box(page).fill(await page.evaluate(() => {
     const a = new Uint8Array(18000); crypto.getRandomValues(a); return btoa(String.fromCharCode.apply(null, a));
   }));
   await page.getByRole('button', { name: 'Share', exact: true }).click();
@@ -441,11 +449,11 @@ await check('attack link refused: a painting on a lesson without a painter', asy
   const seen = dialogs(page, [true]);
   const painting = new Array(256).fill('#ff0000');
   await page.goto(base + 'lessons/7.html');
-  const before = await page.locator('textarea.code-input').inputValue();
+  const before = await box(page).inputValue();
   await page.goto(base + 'lessons/7.html#s=' + enc({ v: 1, lesson: 4, code: 'x', texture: 'item/diamond', painting }));
   await page.waitForSelector("text=This share link didn't work", { timeout: 5000 });
   assert.deepEqual(seen, []);
-  assert.equal(await page.locator('textarea.code-input').inputValue(), before);
+  assert.equal(await box(page).inputValue(), before);
   await ctx.close();
 });
 
@@ -605,7 +613,7 @@ await check('send: lesson 1 writes its script into a profile folder and says /re
 
 await check('send: the file written is exactly the text in the box', async () => {
   const page = await sendPage(ctx, 1);
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.fill((await ta.inputValue()).replace('Hello! Your mods are working.', 'Welcome back, builder!'));
   const typed = await ta.inputValue();
   await sendBtn(page).click();
@@ -616,7 +624,7 @@ await check('send: the file written is exactly the text in the box', async () =>
 
 await check('send with a mistake: warns, Cancel writes nothing, OK sends', async () => {
   const page = await sendPage(ctx, 7, [false, true]);
-  const ta = page.locator('textarea.code-input');
+  const ta = box(page);
   await ta.fill((await ta.inputValue()).replace('})', ')'));
   const typed = await ta.inputValue();
   await sendBtn(page).click();
@@ -735,7 +743,7 @@ for (const mode of ['refused', 'never', 'granted', 'missing']) {
     const { ctx, page } = await newPage();
     await ctx.addInitScript(PERSIST_STUB, mode);
     await page.goto(base + 'lessons/3.html');
-    const ta = page.locator('textarea.code-input');
+    const ta = box(page);
     await ta.click();
     await page.keyboard.type('// one');
     await page.keyboard.type(' two');
@@ -821,7 +829,7 @@ await check('backup: loading into an empty browser brings everything back, after
   assert.equal(await page.textContent('#greeting'), 'Hi, Alex!');
   assert.match(await page.textContent('[data-lesson-item="1"]'), /done/);
   await page.goto(base + 'lessons/4.html');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), WORK['mml:code:4']);
+  assert.equal(await box(page).inputValue(), WORK['mml:code:4']);
   assert.equal(await page.evaluate(() => localStorage.getItem('mml:paint:item/diamond')), WORK['mml:paint:item/diamond']);
   await ctx.close();
 });
@@ -840,19 +848,20 @@ await check('backup: loading replaces newer work; declining changes nothing', as
   assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:5')), null);
   await page.goto(base + 'lessons/5.html');
   const starter = await page.evaluate(async () => (await import('./../lessons/lessons.js')).LESSONS[4].files.find((f) => f.editable).starter);
-  assert.equal(await page.locator('textarea.code-input').inputValue(), starter);
+  assert.equal(await box(page).inputValue(), starter);
   await ctx.close();
 });
 await check('backup: a lesson open in another tab shows the loaded code', async () => {
   const { ctx, page } = await newPage();
   await page.goto(base + 'lessons/4.html');
-  await page.locator('textarea.code-input').fill('// old tab\n');
+  await box(page).fill('// old tab\n');
   const home = await ctx.newPage();
   home.on('dialog', (d) => d.accept());
   await home.goto(base + 'index.html');
   await loadBackup(home, backupPath);
-  await page.waitForFunction((want) => document.querySelector('textarea.code-input')?.value === want, WORK['mml:code:4']);
-  await page.locator('textarea.code-input').press('End');
+  await page.waitForFunction((want) => document.querySelector('.CodeMirror')?.CodeMirror?.getValue() === want, WORK['mml:code:4']);
+  await box(page).click();
+  await page.keyboard.press('Control+End');
   await page.keyboard.type('x');
   assert.equal(await page.evaluate(() => localStorage.getItem('mml:code:4')), WORK['mml:code:4'] + 'x');
   await ctx.close();
@@ -884,7 +893,7 @@ await check('backup: HTML in code and name stays text', async () => {
   await loadBackup(page, tmpFile('evil.json', JSON.stringify({ kind: 'mod-lessons-backup', v: 2, code: { 2: evil }, done: [], paintings: {}, name: evil })));
   assert.equal(await page.textContent('#greeting'), 'Hi, ' + evil + '!');
   await page.goto(base + 'lessons/2.html');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), evil);
+  assert.equal(await box(page).inputValue(), evil);
   assert.equal(await page.$$eval('img', (i) => i.length), 0);
   assert.deepEqual(page.errors, []);
   await ctx.close();
@@ -975,7 +984,7 @@ await check('review page: lessons in order, done marks, read-only code; nothing 
   assert.ok(requested.slice(sent).every((u) => !u.includes(data.slice(0, 20)) && !u.includes('student') && !u.includes('my%20item')), 'the server never saw the review data');
   assert.equal(await snapshot(), before);
   await page.goto(base + 'lessons/3.html');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// parent code\n');
+  assert.equal(await box(page).inputValue(), '// parent code\n');
   assert.deepEqual(page.errors, []);
   await ctx.close();
 });
@@ -1035,9 +1044,9 @@ await check('renumbering: an old recipe opens as lesson 5, an old done mark show
   assert.match(await page.textContent('[data-lesson-item="6"]'), /done/);
   assert.doesNotMatch(await page.textContent('[data-lesson-item="3"]'), /done/);
   await page.goto(base + 'lessons/5.html');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// my old recipe\n');
+  assert.equal(await box(page).inputValue(), '// my old recipe\n');
   await page.goto(base + 'lessons/2.html');
-  assert.match(await page.locator('textarea.code-input').inputValue(), /basicPublicCommand\('hello'/);
+  assert.match(await box(page).inputValue(), /basicPublicCommand\('hello'/);
   assert.deepEqual(page.errors, []);
   await ctx.close();
 });
@@ -1058,17 +1067,17 @@ await check('old links: an old wand link on lesson 4 points to lesson 7, changes
   const { ctx, page } = await newPage();
   dialogs(page, [true]);
   await page.goto(base + 'lessons/4.html');
-  const before = await page.locator('textarea.code-input').inputValue();
+  const before = await box(page).inputValue();
   await page.goto(base + 'lessons/4.html#s=' + enc({ v: 1, lesson: 4, code: '// old wand\n' }));
   await page.waitForSelector("text=This share link didn't work");
   assert.match(await page.textContent('.banners'), /lesson 7/);
-  assert.equal(await page.locator('textarea.code-input').inputValue(), before);
+  assert.equal(await box(page).inputValue(), before);
   assert.equal(new URL(page.url()).hash, '');
   const href = await page.getAttribute('.banners a[href*="#s="]', 'href');
   assert.match(href, /^7\.html#s=/);
   await page.click('.banners a[href*="#s="]');
   await page.waitForSelector('.banners .note.good');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// old wand\n');
+  assert.equal(await box(page).inputValue(), '// old wand\n');
   assert.deepEqual(page.errors, []);
   await ctx.close();
 });
@@ -1102,7 +1111,7 @@ await check('old backups: lessons 2-7 load into 5-10', async () => {
   await loadBackup(page, tmpFile('old.json', JSON.stringify({ kind: 'mod-lessons-backup', v: 1, code: { 2: '// old recipe\n' }, done: [2], paintings: {} })));
   assert.match(await page.textContent('[data-lesson-item="5"]'), /done/);
   await page.goto(base + 'lessons/5.html');
-  assert.equal(await page.locator('textarea.code-input').inputValue(), '// old recipe\n');
+  assert.equal(await box(page).inputValue(), '// old recipe\n');
   await ctx.close();
 });
 
@@ -1165,6 +1174,146 @@ await check('send: lesson 2 says /reload then /hello, and not to leave the world
   assert.match(out, /\/reload.*\/hello/);
   assert.doesNotMatch(out, /leave the world/);
   await c.close();
+});
+
+// ---------- codemirror-editor ----------
+
+// script-editor: "Matching brackets and quote marks are shown", "Brackets pair up the way the
+// syntax check reads them", "A bracket or quote mark with no partner is shown as a mistake",
+// "Brackets are coloured by how deeply they are nested", "Typing keeps his layout", "The code
+// box runs on CodeMirror 5, copied into the site".
+const cmAt = (page, code, line, ch) => page.evaluate(([c, l, h]) => {
+  const cm = document.querySelector('.CodeMirror').CodeMirror;
+  cm.setValue(c);
+  cm.focus();
+  cm.setCursor({ line: l, ch: h });
+}, [code, line, ch]);
+const marks = (page) => page.$$eval('.CodeMirror-code .cm-pair, .CodeMirror-code .cm-nopair', (ms) => ms.map((m) => (m.classList.contains('cm-pair') ? 'pair ' : 'nopair ') + m.textContent));
+await check('marks: a block marks its { and } and nothing else; arrow keys move the marks', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await cmAt(page, 'run(() => {\ngo()\n})', 0, 11);
+  assert.deepEqual(await marks(page), ['pair {', 'pair }']);
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await marks(page), []);
+  await page.keyboard.press('End');
+  assert.deepEqual(await marks(page), ['pair (', 'pair )']);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+await check("marks: quote marks pair; nothing in a word; before wins", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await cmAt(page, "tell('Hi')", 0, 6);
+  assert.deepEqual(await marks(page), ["pair '", "pair '"]);
+  await cmAt(page, "tell('Hi')", 0, 9);
+  assert.deepEqual(await marks(page), ["pair '", "pair '"]);
+  await cmAt(page, 'player', 0, 3);
+  assert.deepEqual(await marks(page), []);
+  await ctx.close();
+});
+await check('marks: go( just typed is orange with no partner, then pairs with )', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await cmAt(page, 'go', 0, 2);
+  await page.keyboard.type('(');
+  assert.deepEqual(await marks(page), ['nopair (']);
+  const look = await page.$eval('.cm-nopair', (m) => { const s = getComputedStyle(m); return [s.borderTopColor, s.textDecorationLine]; });
+  assert.equal(look[0], 'rgb(255, 169, 77)');
+  assert.match(look[1], /underline/);
+  await page.keyboard.type(')');
+  assert.deepEqual(await marks(page), ['pair (', 'pair )']);
+  await ctx.close();
+});
+await check('marks: a missing inner } pairs the outer ones; selecting or leaving clears the marks', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await cmAt(page, 'run(() => {\n  if (ok) {\n  go()\n})', 0, 11);
+  assert.deepEqual(await marks(page), ['pair {', 'pair }']);
+  await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.setSelection({ line: 0, ch: 0 }, { line: 0, ch: 3 }));
+  assert.deepEqual(await marks(page), []);
+  await cmAt(page, 'run(() => {\n  if (ok) {\n  go()\n})', 0, 11);
+  await page.click('h1');
+  assert.deepEqual(await marks(page), []);
+  await ctx.close();
+});
+await check('rainbow: each pair one colour, different from the pair around it; a bracket with no partner none', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.setValue('run(() => { go([1]) })'));
+  const rb = await page.$$eval('.CodeMirror-code [class*="cm-rb-"]', (ss) => ss.map((s) => [s.textContent, /cm-rb-(\d)/.exec(s.className)[1]]));
+  assert.deepEqual(rb.map((x) => x[0]).join(''), '((){([])})');
+  const d = rb.map((x) => x[1]);
+  // ( ( ) { ( [ ] ) } ): pairs 0-9, 1-2, 3-8, 4-7, 5-6
+  for (const [a, b] of [[0, 9], [1, 2], [3, 8], [4, 7], [5, 6]]) assert.equal(d[a], d[b]);
+  for (const [inner, outer] of [[1, 0], [3, 0], [4, 3], [5, 4]]) assert.notEqual(d[inner], d[outer]);
+  const colours = await page.$$eval('.CodeMirror-code [class*="cm-rb-"]', (ss) => ss.map((s) => getComputedStyle(s).color));
+  assert.notEqual(colours[0], colours[3]);
+  await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.setValue('go() }'));
+  assert.equal(await page.$$eval('.CodeMirror-code [class*="cm-rb-"]', (ss) => ss.map((s) => s.textContent).join('')), '()');
+  await ctx.close();
+});
+await check('typing: Enter keeps the indent; } never moves the line; Shift-Tab leaves the box', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/1.html');
+  await cmAt(page, 'if (a) {\n  go()', 1, 6);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x');
+  assert.equal(await box(page).inputValue(), 'if (a) {\n  go()\n  x');
+  // After a line ending in {, smart indenting would add an indent; copying the line's adds none.
+  await cmAt(page, 'if (a) {', 0, 8);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x');
+  assert.equal(await box(page).inputValue(), 'if (a) {\nx');
+  await cmAt(page, 'a()\nb()\n', 0, 1);
+  await page.keyboard.press('Control+d');
+  assert.equal(await box(page).inputValue(), 'a()\nb()\n', 'Ctrl-D deletes nothing');
+  await cmAt(page, 'if (a) {\n    ', 1, 4);
+  await page.keyboard.type('}');
+  assert.equal(await box(page).inputValue(), 'if (a) {\n    }');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await box(page).focused(), false);
+  assert.ok(await page.evaluate(() => !!(document.activeElement.compareDocumentPosition(document.querySelector('.CodeMirror')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the focus moved back, to a control before the box');
+  await ctx.close();
+});
+await check('error mark: stays when the code is replaced with code that has the same mistake line', async () => {
+  const { ctx, page } = await newPage();
+  dialogs(page, [true]);
+  await page.goto(base + 'lessons/1.html');
+  await box(page).fill('a()\nb()\nc(\n');
+  await page.waitForTimeout(300);
+  assert.equal(await page.textContent('.error-line .CodeMirror-linenumber'), '3');
+  await box(page).fill('x()\ny()\nz(\n');
+  await page.waitForTimeout(300);
+  assert.equal(await page.textContent('.error-line .CodeMirror-linenumber'), '3');
+  await ctx.close();
+});
+await check('codemirror: its files come from the site itself', async () => {
+  const { ctx, page } = await newPage();
+  const sent = requested.length;
+  await page.goto(base + 'lessons/1.html');
+  await page.waitForSelector('.CodeMirror');
+  const mine = requested.slice(sent);
+  for (const f of ['codemirror.js', 'javascript.js', 'codemirror.css']) assert.ok(mine.some((u) => u.endsWith('/vendor/codemirror/' + f)), f);
+  assert.match(await box(page).inputValue(), /PlayerEvents\.loggedIn/);
+  assert.ok((await page.$$('.CodeMirror-linenumber')).length >= 3, 'line numbers');
+  assert.deepEqual(page.offHost, []);
+  await ctx.close();
+});
+await check('codemirror missing: the earlier code box, which edits and downloads', async () => {
+  const { ctx, page } = await newPage();
+  await ctx.route('**/vendor/codemirror/codemirror.js', (r) => r.abort());
+  await page.goto(base + 'lessons/1.html');
+  const ta = page.locator('textarea.code-input');
+  await ta.waitFor();
+  assert.match(await ta.inputValue(), /PlayerEvents\.loggedIn/);
+  assert.ok((await page.$$('.gutter .ln')).length >= 3, 'line numbers');
+  const colours = await page.$$eval('.highlight span', (ss) => new Set(ss.map((x) => getComputedStyle(x).color)).size);
+  assert.ok(colours >= 3, 'colours');
+  await ta.fill("PlayerEvents.loggedIn(event => {\n  event.player.tell('Plain box')\n})\n");
+  const { files } = await download(page);
+  assert.match(files[0].data.toString(), /Plain box/);
+  await ctx.close();
 });
 
 await browser.close();

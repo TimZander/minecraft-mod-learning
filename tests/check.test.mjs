@@ -77,3 +77,97 @@ test('modern JavaScript KubeJS may not run is flagged with its line', () => {
 test('the same words inside strings and comments are not flagged', () => {
   assert.deepEqual(rhinoWarnings("// class async await ?. `\nlet s = 'class ` ?.'\n"), []);
 });
+
+// script-editor: "Matching brackets and quote marks are shown", "Brackets pair up the way the
+// syntax check reads them", "A bracket or quote mark with no partner is shown as a mistake",
+// "Brackets are coloured by how deeply they are nested".
+import { pairBrackets, matchAt } from '../site/js/check.js';
+
+// The offset just after (or before) the n-th occurrence of `s` in `code`.
+const after = (code, s, n = 1) => { let i = -1; for (let k = 0; k < n; k++) i = code.indexOf(s, i + 1); return i + s.length; };
+const before = (code, s, n = 1) => after(code, s, n) - s.length;
+const at = (code, s, n = 1) => before(code, s, n);
+const pair = (a, b) => [{ at: a, kind: 'pair' }, { at: b, kind: 'pair' }].sort((x, y) => x.at - y.at);
+const sorted = (m) => m.slice().sort((x, y) => x.at - y.at);
+
+const BLOCK = 'run(() => {\ngo()\n})';
+test('a block: the { and its } are marked, nothing else', () => {
+  assert.deepEqual(sorted(matchAt(BLOCK, after(BLOCK, '{'))), pair(at(BLOCK, '{'), at(BLOCK, '}')));
+});
+
+test('nested brackets: the inner pair, not the outer', () => {
+  const c = "event.player.tell('Hi')";
+  assert.deepEqual(sorted(matchAt(c, after(c, 'tell('))), pair(at(c, '('), at(c, ')')));
+});
+
+test("a message: both quote marks", () => {
+  const c = "tell('Hello!')";
+  assert.deepEqual(sorted(matchAt(c, after(c, "('"))), pair(at(c, "'"), at(c, "'", 2)));
+});
+
+test('before wins: between the closing quote and the bracket, the quotes', () => {
+  const c = "tell('Hi')";
+  assert.deepEqual(sorted(matchAt(c, before(c, ')'))), pair(at(c, "'"), at(c, "'", 2)));
+});
+
+test('nothing in a word, in a string or in a comment', () => {
+  assert.deepEqual(matchAt('player', 3), []);
+  const s = "'Hi :('";
+  assert.deepEqual(matchAt(s, before(s, '(')), []);
+  const c = '// { here';
+  assert.deepEqual(matchAt(c, before(c, '{')), []);
+});
+
+test('a missing inner } : the outer { pairs with the last }', () => {
+  const c = 'run(() => {\n  if (ok) {\n  go()\n})';
+  assert.deepEqual(sorted(matchAt(c, after(c, '{'))), pair(at(c, '{'), at(c, '}')));
+  assert.deepEqual(matchAt(c, after(c, '{', 2)), [{ at: at(c, '{', 2), kind: 'nopair' }]);
+});
+
+test('( ] ): the ( pairs with ), the ] has no partner', () => {
+  const c = '( ] )';
+  assert.deepEqual(sorted(matchAt(c, 1)), pair(0, 4));
+  assert.deepEqual(matchAt(c, 3), [{ at: 2, kind: 'nopair' }]);
+});
+
+test('untidy but correct code pairs fully', () => {
+  const c = 'a(function() {\n  b({\n})\n  })';
+  assert.equal(pairBrackets(c).filter((b) => b.partner === null).length, 0);
+  assert.deepEqual(sorted(matchAt(c, after(c, '{', 2))), pair(at(c, '{', 2), at(c, '}')));
+});
+
+test('no partner: a missing }, an extra }, go( just typed, an open string', () => {
+  const m = 'run(() => {\ngo()';
+  assert.deepEqual(matchAt(m, after(m, '{')), [{ at: at(m, '{'), kind: 'nopair' }]);
+  const e = 'go() }';
+  assert.deepEqual(matchAt(e, e.length), [{ at: 5, kind: 'nopair' }]);
+  assert.deepEqual(matchAt('go(', 3), [{ at: 2, kind: 'nopair' }]);
+  assert.deepEqual(sorted(matchAt('go()', 4)), pair(2, 3));
+  const o = "tell('Hello)";
+  assert.deepEqual(matchAt(o, after(o, "'")), [{ at: at(o, "'"), kind: 'nopair' }]);
+});
+
+test('backticks are quote marks', () => {
+  const c = 'x = `hi`';
+  assert.deepEqual(sorted(matchAt(c, after(c, '`'))), pair(at(c, '`'), at(c, '`', 2)));
+});
+
+test('depths: each pair has one depth, one more than the pair around it', () => {
+  const c = 'run(() => { go([1]) })';
+  const b = pairBrackets(c);
+  const depthAt = (i) => b.find((x) => x.at === i).depth;
+  const idx = (s, n) => at(c, s, n);
+  assert.equal(depthAt(idx('(', 1)), 0);
+  assert.equal(depthAt(idx('(', 2)), 1);
+  assert.equal(depthAt(idx('{', 1)), 1);
+  assert.equal(depthAt(idx('(', 3)), 2);
+  assert.equal(depthAt(idx('[', 1)), 3);
+  for (const x of b) if (x.partner !== null) assert.equal(depthAt(x.partner), x.depth);
+  const e = pairBrackets('go() }');
+  assert.equal(e.find((x) => x.ch === '}').partner, null);
+});
+
+test('the syntax check says the same things as before', () => {
+  assert.deepEqual(checkSyntax('run(() => {\n  if (ok) {\n  go()\n})').line, 2);
+  assert.equal(checkSyntax('go() }').ok, false);
+});

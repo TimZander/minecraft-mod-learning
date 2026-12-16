@@ -9,6 +9,15 @@ import { tokenize } from './highlight.js';
 const OPEN = { '(': ')', '[': ']', '{': '}' };
 const CLOSE = { ')': '(', ']': '[', '}': '{' };
 
+const withOffsets = (tokens) => {
+  let at = 0;
+  for (const t of tokens) {
+    t.at = at;
+    at += t.text.length;
+  }
+  return tokens;
+};
+
 function compiles(code) {
   try {
     // Compiles only. The returned function is thrown away, never called.
@@ -25,27 +34,31 @@ const indentOf = (lines, n) => {
 };
 
 // Looks for an unfinished string or comment, or brackets that don't pair up.
+// The problem names the token it blames as `token` (with `at`, its offset), so bracket pairing
+// can agree with the message (script-editor, "Brackets pair up the way the syntax check reads
+// them").
 function findShapeProblem(code) {
-  const tokens = tokenize(code);
+  const tokens = withOffsets(tokenize(code));
   const lines = code.split('\n');
   for (const t of tokens) {
     if (t.open && t.type === 'string') {
       const q = t.text[0];
-      return { line: t.line, message: 'On line ' + t.line + ', the text is missing its closing quote ' + q + '.' };
+      return { line: t.line, token: t, message: 'On line ' + t.line + ', the text is missing its closing quote ' + q + '.' };
     }
     if (t.open && t.type === 'comment') {
-      return { line: t.line, message: 'On line ' + t.line + ', a comment starting /* is never closed with */.' };
+      return { line: t.line, token: t, message: 'On line ' + t.line + ', a comment starting /* is never closed with */.' };
     }
   }
   const stack = [];
   const neverClosed = (o) => ({
     line: o.line,
+    token: o.tok,
     message: 'On line ' + o.line + ', a ' + o.ch + ' is never closed. Add a ' + OPEN[o.ch] + ' where that part ends.',
   });
   for (const t of tokens) {
     if (t.type !== 'punct') continue;
     if (OPEN[t.text]) {
-      stack.push({ ch: t.text, line: t.line });
+      stack.push({ ch: t.text, line: t.line, tok: t });
     } else if (CLOSE[t.text]) {
       const want = CLOSE[t.text];
       const top = stack[stack.length - 1];
@@ -69,10 +82,11 @@ function findShapeProblem(code) {
       } else if (top) {
         return {
           line: t.line,
+          token: t,
           message: 'On line ' + t.line + ', this ' + t.text + " doesn't match the " + top.ch + ' opened on line ' + top.line + '.',
         };
       } else {
-        return { line: t.line, message: 'On line ' + t.line + ', this ' + t.text + ' has nothing to close.' };
+        return { line: t.line, token: t, message: 'On line ' + t.line + ', this ' + t.text + ' has nothing to close.' };
       }
     }
   }
@@ -121,4 +135,66 @@ export function rhinoWarnings(code) {
     }
   }
   return out;
+}
+
+// ---------- Bracket pairing (script-editor) ----------
+
+let cache = { code: null };
+
+// Every bracket in code (not in a string or comment, as tokenize() sees it), in order:
+// { at, ch, partner (the other bracket's offset, or null), depth }. Brackets pair up in order;
+// a closer that doesn't fit the open bracket before it, or an opener never closed, has no
+// partner. When the code doesn't compile and the syntax check blames a bracket, that one is set
+// aside first, so the marks and the message agree.
+export function pairBrackets(code) {
+  if (cache.code === code) return cache.brackets;
+  const tokens = withOffsets(tokenize(code));
+  let blamed = null;
+  // compiles() returns the error, or null when the code compiles.
+  if (compiles(code)) {
+    const problem = findShapeProblem(code);
+    if (problem && problem.token && problem.token.type === 'punct') blamed = problem.token.at;
+  }
+  const brackets = [];
+  const stack = [];
+  for (const t of tokens) {
+    if (t.type !== 'punct' || !(OPEN[t.text] || CLOSE[t.text])) continue;
+    const b = { at: t.at, ch: t.text, partner: null, depth: stack.length };
+    brackets.push(b);
+    if (t.at === blamed) continue;
+    if (OPEN[t.text]) {
+      stack.push(b);
+    } else {
+      const top = stack[stack.length - 1];
+      if (top && OPEN[top.ch] === t.text) {
+        stack.pop();
+        top.partner = b.at;
+        b.partner = top.at;
+        b.depth = top.depth;
+      }
+    }
+  }
+  cache = { code, tokens, brackets };
+  return brackets;
+}
+
+// What to mark for a cursor at `cursor` (an offset): [] , two { at, kind: 'pair' }, or one
+// { at, kind: 'nopair' }. The character just before the cursor counts if it is a bracket or a
+// quote mark, else the one just after.
+export function matchAt(code, cursor) {
+  const brackets = pairBrackets(code);
+  const tokens = cache.tokens;
+  const look = (i) => {
+    if (i < 0 || i >= code.length) return null;
+    const b = brackets.find((x) => x.at === i);
+    if (b) return b.partner === null ? [{ at: i, kind: 'nopair' }] : [{ at: i, kind: 'pair' }, { at: b.partner, kind: 'pair' }];
+    const s = tokens.find((t) => t.type === 'string' && i >= t.at && i < t.at + t.text.length);
+    if (!s) return null;
+    const last = s.at + s.text.length - 1;
+    const closed = !s.open && s.text.length > 1;
+    if (i === s.at) return closed ? [{ at: s.at, kind: 'pair' }, { at: last, kind: 'pair' }] : [{ at: s.at, kind: 'nopair' }];
+    if (closed && i === last) return [{ at: s.at, kind: 'pair' }, { at: last, kind: 'pair' }];
+    return null;
+  };
+  return look(cursor - 1) || look(cursor) || [];
 }

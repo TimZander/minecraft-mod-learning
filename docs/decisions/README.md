@@ -11,7 +11,7 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0003](0003-static-site-on-cloudflare-pages.md) | A plain static site on Cloudflare Pages | accepted |
 | [0004](0004-seven-lessons.md) | Start with seven lessons, adding mob drops and repainting | accepted |
 | [0005](0005-progress-in-one-browser.md) | Keep progress in one browser, with no account | accepted |
-| [0006](0006-colour-highlighting-v1.md) | Colour the code in the editor from version 1 | accepted |
+| [0006](0006-colour-highlighting-v1.md) | Colour the code in the editor from version 1 | superseded by [0026](0026-code-box-on-codemirror-5.md) |
 | [0007](0007-one-hint-per-challenge.md) | Give each challenge one hint and no answer | accepted |
 | [0008](0008-pixel-painter-for-vanilla-textures.md) | Paint new looks for vanilla items and blocks in the page | accepted |
 | [0009](0009-learner-types-own-name.md) | The learner types his own name, kept in his browser | accepted |
@@ -31,3 +31,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0023](0023-hello-lessons-use-basicpubliccommand.md) | The /hello lessons use basicPublicCommand, share one script file, and rely on /reload | accepted |
 | [0024](0024-renumbering-moves-saved-work-and-links.md) | Renumbering lessons moves saved work once, and old links and backups follow their lesson | accepted |
 | [0025](0025-first-send-to-game-with-a-grown-up.md) | The setup guide says to do the first "Send to game" with a grown-up | accepted |
+| [0026](0026-code-box-on-codemirror-5.md) | The code box runs on CodeMirror 5, with matching and rainbow brackets | accepted |

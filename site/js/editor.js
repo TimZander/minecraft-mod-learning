@@ -1,107 +1,100 @@
-// The code box: a <textarea> with see-through text laid exactly over a <pre> that shows the
-// same text coloured, plus line numbers. The colours come from tokenize(); each token's text
-// goes into a <span> with textContent, so code is always shown as text, never as HTML.
-import { tokenize } from './highlight.js';
+// The code box (script-editor), on CodeMirror 5 (ADR 0026), copied into site/vendor/codemirror/
+// and loaded by the lesson pages before app.js. Code is only ever text in CodeMirror.
+// Brackets pair up the way the syntax check reads them (check.js pairBrackets), so the marks and
+// the check's message agree; CodeMirror's own matchbrackets addon isn't used.
+// Without CodeMirror (its file failed to load), the earlier code box is used instead.
+import { createPlainEditor } from './editor-plain.js';
+import { pairBrackets, matchAt } from './check.js';
 
-const el = (tag, cls) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  return e;
-};
+const RAINBOW = 4; // depth colours, cycled
 
 export function createEditor(parent, { value, label, onChange }) {
-  const wrap = el('div', 'editor');
-  const gutter = el('div', 'gutter');
-  gutter.setAttribute('aria-hidden', 'true');
-  const area = el('div', 'code-area');
-  const pre = el('pre', 'highlight');
-  pre.setAttribute('aria-hidden', 'true');
-  const code = el('code');
-  pre.appendChild(code);
-  const ta = el('textarea', 'code-input');
-  ta.spellcheck = false;
-  ta.autocapitalize = 'off';
-  ta.setAttribute('autocomplete', 'off');
-  ta.setAttribute('autocorrect', 'off');
-  ta.setAttribute('wrap', 'off');
-  ta.setAttribute('aria-label', label || 'Code');
-  area.append(pre, ta);
-  wrap.append(gutter, area);
+  const CM = window.CodeMirror;
+  if (!CM) return createPlainEditor(parent, { value, label, onChange });
+
+  const wrap = document.createElement('div');
+  wrap.className = 'editor cm-editor';
   parent.appendChild(wrap);
 
-  let errorLine = null;
+  // After Escape, Tab leaves the box (for keyboard users), as in the earlier code box.
   let escaped = false;
-
-  function paint() {
-    const text = ta.value;
-    code.textContent = '';
-    const frag = document.createDocumentFragment();
-    for (const t of tokenize(text)) {
-      if (t.type === 'space') {
-        frag.appendChild(document.createTextNode(t.text));
-      } else {
-        const s = el('span', 't-' + t.type);
-        s.textContent = t.text;
-        frag.appendChild(s);
-      }
-    }
-    // A last empty line still needs height.
-    frag.appendChild(document.createTextNode(text.endsWith('\n') || text === '' ? ' ' : ''));
-    code.appendChild(frag);
-
-    const lines = text.split('\n').length;
-    gutter.textContent = '';
-    for (let i = 1; i <= lines; i++) {
-      const n = el('div', i === errorLine ? 'ln error' : 'ln');
-      n.textContent = String(i);
-      gutter.appendChild(n);
-    }
-    // Size the textarea to its text, so the box grows instead of scrolling inside itself.
-    ta.style.height = 'auto';
-    ta.style.width = 'auto';
-    ta.style.height = ta.scrollHeight + 'px';
-    ta.style.width = Math.max(area.clientWidth, ta.scrollWidth) + 'px';
-    pre.style.height = ta.style.height;
-    pre.style.width = ta.style.width;
-  }
-
-  ta.addEventListener('input', () => {
-    paint();
-    if (onChange) onChange(ta.value);
+  const cm = CM(wrap, {
+    value,
+    mode: 'javascript',
+    lineNumbers: true,
+    indentUnit: 2,
+    tabSize: 2,
+    indentWithTabs: false,
+    // "Typing keeps his layout": Enter copies the line's indent, and nothing else moves code.
+    smartIndent: false,
+    electricChars: false,
+    configureMouse: () => ({ addNew: false }),
+    viewportMargin: Infinity,
+    screenReaderLabel: label || 'Code',
+    // CodeMirror's default keys stay, but no single key deletes a whole line.
+    extraKeys: { Tab: (ed) => ed.replaceSelection('  '), 'Ctrl-D': false, 'Cmd-D': false },
   });
-  ta.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      // After Escape, Tab leaves the box (for keyboard users).
-      escaped = true;
+  // A Tab after Escape, and Shift-Tab, are left to the browser, which moves the focus.
+  // (CodeMirror.Pass would only hand them to CodeMirror's next keymap.)
+  cm.on('keydown', (ed, e) => {
+    if (e.key === 'Tab' && (escaped || e.shiftKey)) {
+      e.codemirrorIgnore = true;
+      escaped = false;
       return;
     }
-    if (e.key === 'Tab' && !e.shiftKey && !escaped && !e.ctrlKey && !e.altKey && !e.metaKey) {
-      e.preventDefault();
-      ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
-      ta.dispatchEvent(new Event('input'));
-      return;
-    }
-    escaped = false;
+    escaped = e.key === 'Escape';
   });
-  ta.addEventListener('blur', () => { escaped = false; });
-  window.addEventListener('resize', paint);
+  cm.on('blur', () => { escaped = false; });
 
-  ta.value = value;
-  paint();
+  const range = (at) => [cm.posFromIndex(at), cm.posFromIndex(at + 1)];
 
+  // "Brackets are coloured by how deeply they are nested".
+  let rainbow = [];
+  const drawRainbow = () => cm.operation(() => {
+    for (const m of rainbow) m.clear();
+    rainbow = [];
+    for (const b of pairBrackets(cm.getValue())) {
+      if (b.partner === null) continue;
+      const [from, to] = range(b.at);
+      rainbow.push(cm.markText(from, to, { className: 'cm-rb-' + (b.depth % RAINBOW) }));
+    }
+  });
+
+  // "Matching brackets and quote marks are shown", and the no-partner mark.
+  let marks = [];
+  const drawMarks = () => cm.operation(() => {
+    for (const m of marks) m.clear();
+    marks = [];
+    if (!cm.hasFocus() || cm.somethingSelected()) return;
+    for (const m of matchAt(cm.getValue(), cm.indexFromPos(cm.getCursor()))) {
+      const [from, to] = range(m.at);
+      marks.push(cm.markText(from, to, { className: m.kind === 'pair' ? 'cm-pair' : 'cm-nopair' }));
+    }
+  });
+
+  cm.on('change', () => {
+    drawRainbow();
+    if (onChange) onChange(cm.getValue());
+  });
+  cm.on('cursorActivity', drawMarks);
+  cm.on('focus', drawMarks);
+  cm.on('blur', drawMarks);
+  drawRainbow();
+
+  // The syntax check's line mark. setValue and edits drop or move line classes, so it is
+  // cleared from every line and put back on each call, not only when the line changes.
+  let errorLine = null;
+  const drawErrorLine = () => cm.operation(() => {
+    cm.eachLine((h) => cm.removeLineClass(h, 'wrap', 'error-line'));
+    if (errorLine !== null && errorLine - 1 < cm.lineCount()) cm.addLineClass(errorLine - 1, 'wrap', 'error-line');
+  });
   return {
-    get value() { return ta.value; },
-    set value(v) {
-      ta.value = v;
-      paint();
-      if (onChange) onChange(v);
-    },
+    get value() { return cm.getValue(); },
+    set value(v) { cm.setValue(v); },
     setErrorLine(n) {
-      if (n !== errorLine) {
-        errorLine = n;
-        paint();
-      }
+      errorLine = n;
+      drawErrorLine();
     },
-    textarea: ta,
+    cm,
   };
 }
