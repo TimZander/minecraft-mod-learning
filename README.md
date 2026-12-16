@@ -3,7 +3,11 @@
 A free learning site that teaches a 10–13-year-old who knows some Scratch to program in real
 JavaScript, by writing Minecraft mods as [KubeJS](https://kubejs.com) scripts.
 
-**Live site:** https://minecraft-mod-learning.pages.dev
+**Live site:** https://minecraft.timzander.com
+
+The old address, https://minecraft-mod-learning.pages.dev, serves the same site. Saved work is
+kept per address: to move it, press **Save a backup** on the old address's home page, then
+**Load a backup** on the new one.
 
 ## What's on the site
 
