@@ -13,17 +13,23 @@ ideas.
 
 ## Decisions
 
+- **Challenge answers stay out.** A test checks every `more` and `example` against every
+  lesson's `answer` pattern (ADR 0021).
 - **One source for both places.** Each idea gets a `more` field (paragraphs) and an `example`
   field (a few lines of code). The idea card's "Tell me more" and the Concepts page both draw
   from it, so they can't disagree.
-- **Tell me more is a toggle** under the card's short text, like the challenge's Hint, built
-  with a `<button aria-expanded>`, so a keyboard and a screen reader can use it.
+- **Tell me more is a toggle** under the card's short text. Unlike the challenge's Hint, which
+  only opens, it closes again. It is a `<button aria-expanded>`, so a keyboard and a screen reader can use it.
 - **The Concepts page is `site/concepts.html`**, drawn by `app.js` from `LESSONS`, so a new idea
-  appears there with no extra edit. Each entry links to `lessons/<n>.html#ideas`.
+  appears there with no extra edit. Each entry links to `lessons/<n>.html#ideas`; a lesson page drawn with that hash scrolls to its
+  ideas once it is drawn (the browser's own jump comes before the section exists).
 - **The section bar** is a `<nav>` with `position: sticky; top: 0`, one link per section that
   exists. Each section gets an `id`, and `scroll-margin-top` keeps a heading from hiding under
-  the bar. On a narrow window the links wrap onto a second line rather than scroll sideways;
-  short labels ("Goal", "Ideas", "How", "Code", "Try it", "Challenge", "Explore") keep it slim.
+  the bar. A link's press scrolls with `scrollIntoView` and prevents the default jump, so the
+  address keeps any share link (`#s=`) and Back doesn't bring back the "load shared work?"
+  question. On a narrow window the links wrap onto a second line rather than scroll sideways;
+  the labels are "Goal", "Ideas", "How it works", "Code", "Try it", "Challenge", "Explore more".
+  Only the bar has to fit 375 px; the code box and painter on a phone are out of scope.
 - **Lesson 3's fixed-number steps** come after the four-`/hello` step and edit the one line
   `event.player.tell(messages[next])`. The last of them says to put `messages[next]` back, so
   the lesson ends with the code its goal describes.
@@ -44,7 +50,7 @@ ideas.
   (`TextWrapper.wrap`, `case null -> Component.literal("null")`, KubeJS commit ba1f722). That
   rests on Rhino handing `undefined` over as `null`, which wasn't tried in a game → the owner's
   in-game check covers it (tasks 6.2); if it fails, the step's wording is spec-fixed.
-- 20 longer explanations are a lot of new words for a young reader → each stays under about 80
+- 18 longer explanations are a lot of new words for a young reader → each stays under about 80
   words, short sentences, one example.
 
 ## Open Questions
