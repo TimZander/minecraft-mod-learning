@@ -37,3 +37,8 @@ Chosen options: `basicPublicCommand`, and one file, `kubejs/server_scripts/lesso
 - Good, because each change shows up after `/reload` and `/hello`, without leaving the world.
 - Bad, because a lesson file named `lesson2_…` also holds lessons 3 and 4's code.
 - Bad, because if the in-game check fails, the steps go back to leaving and rejoining.
+
+### Confirmation
+
+The owner's in-game check passed on 2026-12-16: after sending lesson 2, `/reload` and then
+`/hello` worked without leaving the world. The steps stay as they are.
