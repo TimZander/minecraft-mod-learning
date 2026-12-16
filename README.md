@@ -21,6 +21,9 @@ JavaScript, by writing Minecraft mods as [KubeJS](https://kubejs.com) scripts.
   8. Item rain
   9. Mob drops
   10. Repaint Minecraft
+- **Tell me more and a Concepts page.** Each idea has a longer explanation with a small example,
+  on its lesson and on one page listing every idea. A bar at the top of each lesson jumps to
+  its parts.
 - **An editor in the page** that colours the code, finds syntax mistakes before they reach the
   game, and offers **Download** (a zip to unzip into the profile folder) and, in Chrome and
   Edge, **Send to game** (writes the files straight into the profile folder).
