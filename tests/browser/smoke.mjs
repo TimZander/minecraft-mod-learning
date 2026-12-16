@@ -85,7 +85,7 @@ for (let n = 1; n <= 10; n++) {
     const { ctx, page } = await newPage();
     await page.goto(base + 'lessons/' + n + '.html');
     const heads = await page.$$eval('main section > h2', (hs) => hs.map((h) => h.textContent));
-    assert.deepEqual(heads.map((h) => h.replace('New idea', 'New ideas').replace('ideass', 'ideas')), ['Goal', 'New ideas', 'How it works', 'The code', 'Try it in the game', 'Challenge', ...(n <= 4 ? ['Explore more (extra credit)'] : [])]);
+    assert.deepEqual(heads.map((h) => h.replace('New idea', 'New ideas').replace('ideass', 'ideas')), ['Goal', 'New ideas', 'How it works', 'The code', 'Try it in the game', 'Challenge', ...(n <= 4 || n === 8 ? ['Explore more (extra credit)'] : [])]);
     assert.ok((await page.$$('.idea .scratch')).length >= 1);
     assert.match(await page.textContent('.check-status'), /looks ready/);
     assert.equal(await page.isVisible('.hint'), false);
@@ -460,7 +460,7 @@ await check('attack link refused: a painting on a lesson without a painter', asy
 // Bench: 1024 px wide, no sideways scroll, body text at least 16 px. And no other hosts.
 const bench = [];
 await check('every page at 1024 px: no sideways scroll, text >= 16 px, own host only', async () => {
-  const pages = ['index.html', 'setup.html', 'review.html', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => 'lessons/' + n + '.html')];
+  const pages = ['index.html', 'setup.html', 'review.html', 'concepts.html', ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => 'lessons/' + n + '.html')];
   const { ctx, page } = await newPage();
   for (const p of pages) {
     await page.goto(base + p);
@@ -1116,9 +1116,9 @@ await check('old backups: lessons 2-7 load into 5-10', async () => {
 });
 
 // lessons, "Explore more is extra credit".
-await check('explore more: lessons 1-4 end with it, marked extra credit, with a link to the KubeJS wiki', async () => {
+await check('explore more: lessons 1-4 and 8 end with it, marked extra credit, with a link to the KubeJS wiki', async () => {
   const { ctx, page } = await newPage();
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [1, 2, 3, 4, 8]) {
     await page.goto(base + 'lessons/' + n + '.html');
     const heads = await page.$$eval('main section > h2', (hs) => hs.map((h) => h.textContent));
     assert.equal(heads[heads.length - 1], 'Explore more (extra credit)', 'lesson ' + n);
@@ -1315,6 +1315,131 @@ await check('codemirror missing: the earlier code box, which edits and downloads
   assert.match(files[0].data.toString(), /Plain box/);
   await ctx.close();
 });
+
+// concept-explanations: "Each idea has a Tell me more".
+await check('tell me more: hidden, opens with a longer explanation and example, closes again', async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'lessons/8.html');
+  const card = page.locator('.idea', { has: page.locator('h3', { hasText: /^Loop$/ }) });
+  const more = card.locator('.more');
+  assert.equal(await more.isVisible(), false);
+  const btn = card.getByRole('button', { name: 'Tell me more' });
+  assert.equal(await btn.getAttribute('aria-expanded'), 'false');
+  await btn.click();
+  assert.equal(await more.isVisible(), true);
+  assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+  assert.match(await more.textContent(), /loop/i);
+  assert.ok((await more.locator('pre code').textContent()).trim().length > 0, 'example code');
+  await btn.click();
+  assert.equal(await more.isVisible(), false);
+  for (let n = 1; n <= 10; n++) {
+    await page.goto(base + 'lessons/' + n + '.html');
+    const ideas = await page.$$('.idea');
+    const buttons = await page.$$('.idea button.tell-more');
+    assert.equal(buttons.length, ideas.length, 'lesson ' + n);
+  }
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+// concept-explanations: "A Concepts page lists every idea".
+await check('concepts: every idea in lesson order, with Scratch block, explanation, example, lesson link; linked from home and lessons', async () => {
+  const { LESSONS } = await import('../../site/lessons/lessons.js');
+  const { ctx, page } = await newPage();
+  await page.goto(base + 'concepts.html');
+  const entries = await page.$$eval('.concept', (cs) => cs.map((c) => ({
+    name: c.querySelector('h3').textContent,
+    scratch: !!c.querySelector('.scratch'),
+    more: c.querySelector('.more') && c.querySelector('.more').textContent,
+    example: c.querySelector('pre code') && c.querySelector('pre code').textContent,
+    href: c.querySelector('a.lesson-link').getAttribute('href'),
+  })));
+  const want = LESSONS.flatMap((l) => l.ideas.map((i) => ({ name: i.name, n: l.n })));
+  assert.deepEqual(entries.map((e) => e.name), want.map((w) => w.name));
+  entries.forEach((e, k) => {
+    assert.equal(e.href, 'lessons/' + want[k].n + '.html#ideas', e.name);
+    assert.ok(e.scratch && e.more && e.example, e.name);
+  });
+  assert.equal(entries.find((e) => e.name === 'Loop').href, 'lessons/8.html#ideas');
+  await page.click('.concept:has(h3:text-is("Loop")) a.lesson-link');
+  await page.waitForSelector('section.ideas');
+  await page.waitForLoadState('load');
+  await page.waitForTimeout(300);
+  const m = await page.evaluate(() => ({
+    bar: document.querySelector('nav.section-bar').getBoundingClientRect().bottom,
+    h: document.querySelector('section.ideas h2').getBoundingClientRect().top,
+  }));
+  assert.ok(m.h >= m.bar && m.h < 800 / 2, 'ideas heading ' + m.h + ' below the bar at ' + m.bar);
+  assert.match(page.url(), /lessons\/8\.html#ideas$/);
+  for (const p of ['index.html', ...[1, 5, 10].map((n) => 'lessons/' + n + '.html')]) {
+    await page.goto(base + p);
+    assert.ok((await page.$$('a[href$="concepts.html"]')).length >= 1, p + ' links to Concepts');
+  }
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+// concept-explanations: "Lessons have a section bar", "The section bar fits small windows".
+const BAR = ['Goal', 'Ideas', 'How it works', 'Code', 'Try it', 'Challenge'];
+await check('section bar: one link per part, stays on top, heading shows below it, address unchanged', async () => {
+  const { ctx, page } = await newPage();
+  for (const n of [1, 5, 8]) {
+    await page.goto(base + 'lessons/' + n + '.html');
+    const labels = await page.$$eval('nav.section-bar a', (as) => as.map((a) => a.textContent));
+    assert.deepEqual(labels, [...BAR, ...(n === 5 ? [] : ['Explore more'])], 'lesson ' + n);
+  }
+  await page.goto(base + 'lessons/1.html');
+  const url = page.url();
+  await page.click('nav.section-bar a:text-is("Challenge")');
+  await page.waitForFunction(() => {
+    const bar = document.querySelector('nav.section-bar').getBoundingClientRect();
+    const h = document.querySelector('section.challenge h2').getBoundingClientRect();
+    return Math.abs(bar.top) < 1 && h.top >= bar.bottom - 1 && h.bottom <= innerHeight;
+  });
+  assert.ok(await page.evaluate(() => scrollY > 0), 'scrolled');
+  assert.equal(page.url(), url);
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+await check('section bar: after loading a share link, a bar link asks nothing and keeps the address', async () => {
+  const { ctx, page } = await newPage();
+  const seen = dialogs(page, [true]);
+  // Lesson 7, not the scenario's lesson 1: the share link made earlier in the bench is for it.
+  await page.goto(base + 'lessons/7.html');
+  await box(page).fill('// mine\n');
+  await page.goto(shareLink);
+  await page.waitForSelector('.banners .note.good');
+  const url = page.url();
+  await page.click('nav.section-bar a:text-is("Code")');
+  await page.waitForTimeout(300);
+  const m = await page.evaluate(() => ({
+    bar: document.querySelector('nav.section-bar').getBoundingClientRect().bottom,
+    h: document.querySelector('section.code h2').getBoundingClientRect().top,
+  }));
+  assert.ok(m.h >= m.bar - 1 && m.h < 800, 'scrolled to the code: heading ' + m.h + ', bar ' + m.bar);
+  assert.equal(page.url(), url);
+  assert.equal(seen.length, 1, 'asked once, for the share link only');
+  await ctx.close();
+});
+for (const width of [1024, 375]) {
+  await check('section bar at ' + width + ' px: every link on screen, bar no wider than the window', async () => {
+    const { ctx, page } = await newPage({ viewport: { width, height: 800 } });
+    for (const n of [1, 8, 10]) {
+      await page.goto(base + 'lessons/' + n + '.html');
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector('nav.section-bar');
+        const links = [...bar.querySelectorAll('a')].map((a) => a.getBoundingClientRect());
+        return { bar: bar.getBoundingClientRect().width, scroll: bar.scrollWidth, client: bar.clientWidth, win: document.documentElement.clientWidth,
+          off: links.filter((r) => r.left < 0 || r.right > document.documentElement.clientWidth || r.width === 0).length,
+          height: bar.getBoundingClientRect().height };
+      });
+      bench.push('section bar lesson ' + n + ' at ' + width + ' px: ' + Math.round(m.height) + ' px tall');
+      assert.ok(m.bar <= m.win && m.scroll <= m.client, 'lesson ' + n + ' bar ' + m.bar + ' / ' + m.win);
+      assert.equal(m.off, 0, 'lesson ' + n + ': links off screen');
+    }
+    await ctx.close();
+  });
+}
 
 await browser.close();
 server.close();

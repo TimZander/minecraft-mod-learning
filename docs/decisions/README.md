@@ -32,3 +32,4 @@ one. A superseded record stays, with its status set to `superseded by NNNN`.
 | [0024](0024-renumbering-moves-saved-work-and-links.md) | Renumbering lessons moves saved work once, and old links and backups follow their lesson | accepted |
 | [0025](0025-first-send-to-game-with-a-grown-up.md) | The setup guide says to do the first "Send to game" with a grown-up | accepted |
 | [0026](0026-code-box-on-codemirror-5.md) | The code box runs on CodeMirror 5, with matching and rainbow brackets | accepted |
+| [0027](0027-concepts-explained-twice-and-a-section-bar.md) | Ideas are explained on the lesson and on a Concepts page; lessons get a section bar; lessons 3 and 8 get hands-on tries | accepted |

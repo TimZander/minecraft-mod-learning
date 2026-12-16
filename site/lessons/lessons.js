@@ -69,11 +69,34 @@ export const LESSONS = [
         name: 'Event',
         text: 'An event is something that happens in the game. `PlayerEvents.loggedIn` happens when a player joins a world. The code inside its curly brackets `{ }` runs each time.',
         scratch: { block: 'when green flag clicked', category: 'events' },
+        more: [
+          'Think of a doorbell. Nothing happens until someone presses it. Then it rings.',
+          'An event works the same way. Your code waits. When the thing happens in the game, the code inside the curly brackets `{ }` runs.',
+          '`PlayerEvents.loggedIn` is the doorbell for "a player joined". `event` is a note about what happened: `event.player` is the player who joined.',
+          'KubeJS has many other events: when a block breaks, when an item is used, when a mob drops loot. You\'ll meet some of them in later lessons.',
+        ],
+        example: [
+          '// Waits for a player to join.',
+          'PlayerEvents.loggedIn(event => {',
+          '  // Runs once each time someone joins.',
+          '  event.player.tell(\'Welcome back!\')',
+          '})',
+        ].join('\n'),
       },
       {
         name: 'Joining text',
         text: 'A `+` between two pieces of text sticks them together. `\'Hello, \' + event.player.username` makes "Hello, " followed by your name.',
         scratch: { block: 'join (apple) (banana)', category: 'operators' },
+        more: [
+          'Text in code goes between quote marks: `\'Hello\'`. A piece of text is called a string, like beads on a string.',
+          '`+` glues two strings into one longer string. `\'Ruby\' + \'Sword\'` makes `\'RubySword\'`. Did you see there is no space? The computer only glues what you give it. Put the space inside the quotes: `\'Ruby \' + \'Sword\'`.',
+          'You can glue more than two: `\'a\' + \'b\' + \'c\'` makes `\'abc\'`.',
+          'This is just like Scratch\'s join block, with the two pieces on either side of the `+`.',
+        ],
+        example: [
+          'let words = \'Diamond \' + \'Pickaxe\'',
+          '// words is now \'Diamond Pickaxe\'',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -122,6 +145,18 @@ export const LESSONS = [
         name: 'Command',
         text: 'A command is something you type in the chat, starting with `/`. `ServerEvents.basicPublicCommand(\'hello\', ...)` makes a new one called `/hello`. The code inside its curly brackets runs each time someone types it.',
         scratch: { block: 'when [space] key pressed', category: 'events' },
+        more: [
+          'Minecraft already has commands, like `/time set day`. With KubeJS you can make your own.',
+          '`ServerEvents.basicPublicCommand` takes two things. First the command\'s name, in quotes, without the `/`. Then the code to run, in curly brackets.',
+          'Anyone in the world can use it. After you change the script, `/reload` loads the new version: no need to leave the world.',
+          'It\'s like Scratch\'s "when key pressed" block, but the key is a word you type in chat.',
+        ],
+        example: [
+          '// Makes /hello',
+          'ServerEvents.basicPublicCommand(\'hello\', event => {',
+          '  event.player.tell(\'You typed /hello!\')',
+          '})',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -172,11 +207,35 @@ export const LESSONS = [
         name: 'List',
         text: 'A list holds many values in order, between square brackets `[ ]`, with commas between them. `messages[0]` is the first one: JavaScript lists start counting at 0, not 1 like Scratch lists.',
         scratch: { block: 'item (1) of [list]', category: 'lists' },
+        more: [
+          'A list is like a row of lockers. Each locker has a number on it and holds one thing.',
+          'In JavaScript the first locker is number 0, not 1. So in `[\'red\', \'green\', \'blue\']`, `\'red\'` is at 0, `\'green\'` at 1 and `\'blue\'` at 2.',
+          'To open a locker, write the list\'s name, then the number in square brackets: `colors[1]` is `\'green\'`.',
+          '`colors.length` tells you how many lockers there are: 3. The last one is always at `length - 1`, here 2. Ask for a number past the end and the locker is empty: nothing is there.',
+        ],
+        example: [
+          'let colors = [\'red\', \'green\', \'blue\']',
+          '// colors[0] is \'red\', colors[2] is \'blue\'',
+          '// colors.length is 3',
+        ].join('\n'),
       },
       {
         name: 'Variable',
         text: 'A variable is a box with a name that holds a value. `let next = 0` makes a box called `next` holding 0. `next = next + 1` puts 1 more in it.',
         scratch: { block: 'change [next] by (1)', category: 'variables' },
+        more: [
+          'A variable is a box with a name on it. `let next = 0` makes a box called `next` and puts 0 inside.',
+          '`next = next + 1` looks strange: how can something be itself plus one? The `=` doesn\'t mean "is the same as". It means "put into".',
+          'The computer reads it in two steps. First it works out the right side: it looks in the box, finds 0, and adds 1. That makes 1. Then it puts the answer in the box on the left. Now `next` holds 1.',
+          'Run it again and it finds 1, makes 2, and puts 2 in the box. It\'s Scratch\'s "change by 1" block.',
+        ],
+        example: [
+          'let next = 0',
+          'next = next + 1',
+          '// next is now 1',
+          'next = next + 1',
+          '// next is now 2',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -215,6 +274,10 @@ export const LESSONS = [
       'Press Send to game. No Send to game button? Press Download and put the zip\'s `kubejs` folder into your profile folder: {unzip} It replaces lesson 2\'s command.',
       'In your test world, type `/reload`.',
       'Type `/hello` four times. You should see your three messages in order, and then the first one again.',
+      'Now try a fixed number. In the code, change `messages[next]` to `messages[1]`. Press Send to game (or Download again), type `/reload`, then type `/hello` a few times. It says your second message every time: position 1 is the second one.',
+      'Change it to `messages[0]`. Send it, type `/reload` and then `/hello`. Now it is always your first message.',
+      'Change it to `messages[5]`. Send it, type `/reload` and then `/hello`. Your list has no position 5, so nothing is there: the chat says `null`, which is JavaScript\'s word for "nothing".',
+      'Put it back to `messages[next]`, send it and type `/reload`. Now `/hello` goes through your list again.',
     ],
     challenge: 'Make `/hello` also say how many times you have typed it, like "That was hello number 4!".',
     hint: 'Make a second variable that starts at 0 and only ever counts up. Join it to your words with `+`, like your name in lesson 1.',
@@ -239,11 +302,35 @@ export const LESSONS = [
         name: 'Random number',
         text: '`Math.random()` gives a different number between 0 and 1 every time, like 0.25 or 0.8. It is never quite 1.',
         scratch: { block: 'pick random (1) to (10)', category: 'operators' },
+        more: [
+          '`Math.random()` is like a spinner that can stop anywhere between 0 and 1. It might give 0.1, or 0.73, or 0.5. It can give exactly 0, but never quite 1.',
+          'A number between 0 and 1 isn\'t much use on its own. So we stretch it: multiply it by 3 and it lands anywhere between 0 and 3 (but never quite 3).',
+          'Each time the code runs, you get a new spin. That\'s why `/hello` can surprise you.',
+          'Scratch\'s "pick random" block does the stretching for you. In JavaScript you do it yourself.',
+        ],
+        example: [
+          'let spin = Math.random()',
+          '// spin is something like 0.62',
+          'let bigger = Math.random() * 3',
+          '// bigger is between 0 and 3, like 1.86',
+        ].join('\n'),
       },
       {
         name: 'Rounding down',
         text: '`Math.floor(...)` rounds a number down to a whole number: `Math.floor(2.7)` is 2.',
         scratch: { block: '(floor) of ( )', category: 'operators' },
+        more: [
+          '`Math.floor` chops off everything after the dot. `Math.floor(1.86)` is 1. `Math.floor(0.2)` is 0. `Math.floor(2.99)` is still 2: it never rounds up.',
+          'Why chop? List positions are whole numbers: there is a `messages[1]` but no `messages[1.86]`.',
+          'So `Math.floor(Math.random() * 3)` gives 0, 1 or 2: exactly the positions in a list of 3. The `* 3` matches the list\'s length, which is why lesson 4 uses `messages.length` there.',
+          'Think of the floor of a room: you always land on the floor below you.',
+        ],
+        example: [
+          'Math.floor(2.7)',
+          '// 2',
+          'Math.floor(Math.random() * 3)',
+          '// 0, 1 or 2',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -299,11 +386,34 @@ export const LESSONS = [
         name: 'IDs: names for things',
         text: 'Every item has an ID, like `\'minecraft:dirt\'`. The part before the colon says who made it (Minecraft); the part after is its name. Press F3+H in the game to see IDs on items.',
         scratch: { block: 'switch costume to (costume2)', category: 'looks' },
+        more: [
+          'You might call it "dirt", but someone else\'s game might be in French. So Minecraft gives everything an ID that never changes.',
+          'An ID has two parts with a colon between them. Before the colon is the namespace: who made it. After the colon is the thing\'s name, in small letters, with `_` instead of spaces.',
+          'Things from Minecraft start with `minecraft:`. Things you make with KubeJS start with `kubejs:`. Other mods use their own names.',
+          'Press F3+H in the game, then hover over an item: its ID shows under its name.',
+        ],
+        example: [
+          '\'minecraft:oak_log\'',
+          '\'minecraft:diamond_sword\'',
+          '\'kubejs:ruby\'',
+        ].join('\n'),
       },
       {
         name: 'A letter that stands for something',
         text: 'In the pattern, `D` stands for dirt. The part after the pattern, the key, says what each letter means.',
         scratch: { block: 'set [my variable] to (0)', category: 'variables' },
+        more: [
+          'A recipe pattern is a little picture of the crafting grid, made of letters. Each string is one row.',
+          'The letters don\'t mean anything on their own. The key gives them meaning: `{ D: \'minecraft:dirt\' }` says "wherever you see D, put dirt".',
+          'A space in the pattern means an empty square.',
+          'You choose the letters. `S` for stick and `I` for iron is easy to remember. It\'s like a Scratch variable: a short name that holds something bigger.',
+        ],
+        example: [
+          '// Two rows: an empty square, then I, then empty.',
+          '[\' I \', \' S \']',
+          '// The key says what I and S are.',
+          '{ I: \'minecraft:iron_ingot\', S: \'minecraft:stick\' }',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -353,11 +463,33 @@ export const LESSONS = [
         name: 'Making something new',
         text: '`event.create(\'ruby\')` makes a new item. Its full ID is `kubejs:ruby`. This happens while Minecraft starts, so it goes in `startup_scripts` and needs a restart.',
         scratch: { block: 'create clone of (myself)', category: 'control' },
+        more: [
+          'Most scripts change the game while it runs. Making a new item is different: Minecraft needs to know every item before the world loads.',
+          'That\'s why this code is in a startup script and runs while Minecraft starts. After you change it, close Minecraft and start it again; `/reload` isn\'t enough.',
+          '`event.create(\'ruby\')` makes the item and gives back something you can keep setting up, one dot at a time: `.displayName(\'Ruby\')` gives it the name you see.',
+          'Like making a clone in Scratch, your new thing behaves like an item without you building all of that yourself.',
+        ],
+        example: [
+          'StartupEvents.registry(\'item\', event => {',
+          '  // A new item with the ID kubejs:pebble',
+          '  event.create(\'pebble\').displayName(\'Pebble\')',
+          '})',
+        ].join('\n'),
       },
       {
         name: 'A picture for it',
         text: 'An item\'s picture is a 16 by 16 pixel image called a texture. KubeJS finds it by the item\'s name: `ruby` uses `textures/item/ruby.png`.',
         scratch: { block: 'switch costume to (costume1)', category: 'looks' },
+        more: [
+          'A texture is a tiny picture: 16 squares across and 16 down. Each square is one pixel.',
+          'KubeJS finds the picture by the item\'s name. An item called `pebble` looks for `kubejs/assets/kubejs/textures/item/pebble.png`.',
+          'If the picture is missing, Minecraft shows a purple and black checkerboard. That means "I couldn\'t find the picture".',
+          'See-through pixels are fine: they show what\'s behind the item. It\'s like a Scratch costume, but much smaller.',
+        ],
+        example: [
+          '// Item:    kubejs:pebble',
+          '// Picture: kubejs/assets/kubejs/textures/item/pebble.png',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -404,11 +536,33 @@ export const LESSONS = [
         name: 'An event for one item',
         text: 'The first thing in `ItemEvents.rightClicked(...)` picks which item to listen for. This one only runs when you right-click while holding a stick.',
         scratch: { block: 'when this sprite clicked', category: 'events' },
+        more: [
+          'Some events can listen for just one thing. `ItemEvents.rightClicked` can listen for every item, or only one.',
+          'Put an item\'s ID first, and the code only runs when you right-click holding that item. Holding anything else, nothing happens.',
+          'This is like Scratch\'s "when this sprite clicked": it only reacts when you click that sprite, not the others.',
+          'You can make different events for different items, each doing its own thing.',
+        ],
+        example: [
+          '// Only for a bone.',
+          'ItemEvents.rightClicked(\'minecraft:bone\', event => {',
+          '  event.player.tell(\'Woof!\')',
+          '})',
+        ].join('\n'),
       },
       {
         name: 'Numbers as inputs',
         text: 'Numbers tell the code how much. `200` is how long the effect lasts, in ticks. Minecraft has 20 ticks every second, so 200 ticks is 10 seconds.',
         scratch: { block: 'wait (1) seconds', category: 'control' },
+        more: [
+          'Many things in code need to be told "how much". You give them numbers, in the round brackets, with commas between them.',
+          'The order matters. In `potionEffects.add(\'minecraft:night_vision\', 600, 0)` the first number, 600, is how long, and the second, 0, is how strong (0 is level I).',
+          'Minecraft counts time in ticks: 20 ticks every second. So 600 ticks is 600 ÷ 20 = 30 seconds.',
+          'Scratch\'s "wait 1 seconds" works the same way: the number in the bubble says how much.',
+        ],
+        example: [
+          '// Night vision for 30 seconds (600 ticks), level I.',
+          'event.player.potionEffects.add(\'minecraft:night_vision\', 600, 0)',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -452,11 +606,35 @@ export const LESSONS = [
         name: 'Loop',
         text: 'A `for` loop runs the code inside it again and again. This one runs 10 times.',
         scratch: { block: 'repeat (10)', category: 'control' },
+        more: [
+          'Imagine writing the same line 10 times. Boring! And if you want 50, that\'s 50 lines.',
+          'A loop says it once and repeats it for you. A `for` loop has three parts in its round brackets, with `;` between them: where the counter starts, when to keep going, and how it changes each turn.',
+          'Everything inside the curly brackets `{ }` runs once per turn. When the test is false, the loop stops and the code after it runs.',
+          'It\'s Scratch\'s "repeat" block. The number of turns is in the test.',
+        ],
+        example: [
+          '// Gives you 3 eggs, one each turn.',
+          'for (let i = 0; i < 3; i++) {',
+          '  event.player.give(\'minecraft:egg\')',
+          '}',
+        ].join('\n'),
       },
       {
         name: 'The loop\'s counter',
         text: '`let i = 0` makes a variable called `i` (variables came in lesson 3) that starts at 0. `i++` adds 1 to it after each turn. `i < 10` means: keep going while `i` is less than 10.',
         scratch: { block: 'change [i] by (1)', category: 'variables' },
+        more: [
+          '`i` is a normal variable, just like `next` in lesson 3. Programmers often call loop counters `i`, short for "index".',
+          'Here\'s one loop, turn by turn, for `i < 3`: `i` is 0, and 0 < 3 is true, so the inside runs. Then `i++` makes it 1. 1 < 3: runs again. 2 < 3: runs again. Then `i` is 3, and 3 < 3 is false, so the loop stops.',
+          'So it ran 3 times, with `i` being 0, 1 and 2. `i++` is a short way to write `i = i + 1`.',
+          'Because `i` changes each turn, you can use it inside the loop to do something a little different every time.',
+        ],
+        example: [
+          'for (let i = 0; i < 3; i++) {',
+          '  // i is 0, then 1, then 2',
+          '  let spot = event.player.block.offset(i, 2, 0)',
+          '}',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -494,6 +672,17 @@ export const LESSONS = [
     hint: 'The number in `i < 10` decides how many times the loop runs.',
     // A pattern the challenge's answer matches; no later lesson's starter may (ADR 0021).
     answer: /<\s*30\b/,
+    explore: {
+      thing: 'the equation `i - 5`',
+      text: 'The numbers in `offset(...)` can be little equations. Change them and the rain changes shape. Try these one at a time, in place of `offset(i - 5, 6, 0)`:',
+      tries: [
+        '`offset(i * 2 - 10, 6, 0)`: you see the same 10 diamonds, spread twice as wide, with a gap between each one.',
+        '`offset(i, i, 0)`: you see a diagonal line of diamonds going up from your feet, like a staircase.',
+        '`offset(i - 5, 6 + i, 0)`: you see a sloped line. The high end has further to fall, so it lands last.',
+        '`offset(i - 5, 6 + Math.floor(Math.random() * 5), 0)`: each diamond starts at a random height, 6 to 10 blocks up, so they land one after another, like real rain. Random numbers came in lesson 4.',
+      ],
+      link: KUBEJS_WIKI,
+    },
   },
   {
     n: 9,
@@ -504,11 +693,37 @@ export const LESSONS = [
         name: 'If',
         text: '`if (...) { ... }` runs the code inside only when the test in the round brackets is true. You saw one in lesson 3\'s code.',
         scratch: { block: 'if <> then', category: 'control' },
+        more: [
+          'An `if` is a question with a yes-or-no answer. If the answer is yes (true), the code inside the curly brackets runs. If no (false), it\'s skipped.',
+          'The question goes in the round brackets: `if (count > 3)` asks "is count more than 3?"',
+          'You can add `else { ... }` after it: code that runs only when the answer is no. Like Scratch\'s "if then else" block.',
+          'Lesson 3\'s code had one: `if (next >= messages.length)` started the list again.',
+        ],
+        example: [
+          'if (event.player.health < 5) {',
+          '  event.player.tell(\'Careful, you are hurt!\')',
+          '} else {',
+          '  event.player.tell(\'You are fine.\')',
+          '}',
+        ].join('\n'),
       },
       {
         name: 'Comparing numbers',
         text: '`roll < 0.5` asks: is the number in `roll` less than 0.5? The answer is either true or false.',
         scratch: { block: '( ) < (50)', category: 'operators' },
+        more: [
+          'A comparison asks a question about two numbers. The answer is always `true` or `false`.',
+          '`<` means less than. `>` means greater than. `<=` and `>=` also count "the same". `===` asks "exactly the same?"',
+          'Watch out: one `=` puts a value in a box. Three `===` compare. Mixing them up is a common mistake.',
+          'Here\'s a trick with random numbers (from lesson 4): `Math.random()` is less than 0.5 about half the time. Less than 0.1 is about one time in ten. So the number you compare with sets how often something happens.',
+        ],
+        example: [
+          'let roll = Math.random()',
+          '// About 1 time in 4:',
+          'if (roll < 0.25) {',
+          '  event.player.tell(\'Lucky!\')',
+          '}',
+        ].join('\n'),
       },
     ],
     explanation: [
@@ -555,6 +770,19 @@ export const LESSONS = [
         name: 'Going through a list',
         text: 'A `for` loop (from lesson 8) can go through a list (from lesson 3) one item at a time: `i` counts from 0 up to `repainted.length`, and `repainted[i]` is the item for that turn.',
         scratch: { block: 'repeat (length of [list])', category: 'control' },
+        more: [
+          'A list and a loop make a great team. The loop\'s counter can be the locker number.',
+          'Start `i` at 0, the first position. Keep going while `i < list.length`: that stops right after the last position. Then `list[i]` is a different item each turn.',
+          'If the list grows, the loop grows with it, because it uses `.length`. You don\'t have to change any numbers.',
+          'It\'s like Scratch\'s "repeat (length of list)" with "item (counter) of list" inside.',
+        ],
+        example: [
+          'let foods = [\'minecraft:apple\', \'minecraft:bread\']',
+          'for (let i = 0; i < foods.length; i++) {',
+          '  // First the apple, then the bread.',
+          '  event.player.give(foods[i])',
+          '}',
+        ].join('\n'),
       },
     ],
     explanation: [

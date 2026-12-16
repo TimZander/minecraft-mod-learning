@@ -221,3 +221,66 @@ test('lessons 1-4 end with an Explore more part: one thing, something to try, a 
   }
   assert.match(L(1).explore.tries.join(' '), /health/);
 });
+
+// concept-explanations: "Each idea has a Tell me more", "A Concepts page lists every idea".
+test('every idea has a longer explanation and a small example, with no challenge answer in them', () => {
+  for (const l of LESSONS) {
+    for (const idea of l.ideas) {
+      const where = 'lesson ' + l.n + ' ' + idea.name;
+      assert.ok(Array.isArray(idea.more) && idea.more.length >= 1, where + ': longer explanation');
+      for (const p of idea.more) assert.ok(typeof p === 'string' && p.length > 0, where);
+      const words = idea.more.join(' ').split(/\s+/).length;
+      assert.ok(words <= 120, where + ': ' + words + ' words, keep it short');
+      assert.ok(words > idea.text.split(/\s+/).length, where + ': longer than the card');
+      assert.ok(typeof idea.example === 'string' && idea.example.trim().length > 0, where + ': example');
+      for (const other of LESSONS) {
+        if (!other.answer) continue;
+        for (const s of [...idea.more, idea.example]) assert.doesNotMatch(s, other.answer, where + ' gives away lesson ' + other.n);
+      }
+    }
+  }
+  // Lesson 10's challenge (repaint a second thing) has no pattern; its idea's example only gives
+  // items from a list, never a texture. Lesson 1's challenge: the player's name.
+  for (const idea of L(10).ideas) assert.doesNotMatch(idea.more.join(' ') + idea.example, /\.png|texture|repaint/i, 'lesson 10 ' + idea.name);
+  for (const l of LESSONS) for (const idea of l.ideas) assert.doesNotMatch(idea.more.join(' ') + idea.example, /username/, l.n + ' ' + idea.name);
+});
+
+test("lesson 3's Variable explains next = next + 1 step by step", () => {
+  const v = L(3).ideas.find((i) => i.name === 'Variable');
+  const more = v.more.join(' ');
+  assert.match(more, /next = next \+ 1/);
+  assert.match(more, /right/i);
+  assert.match(more, /left/i);
+});
+
+// concept-explanations: "Lesson 3 tries a fixed position".
+test('lesson 3: after four hellos, try messages[1], [0], [5], then put messages[next] back; no random', () => {
+  const steps = L(3).steps;
+  const at = (re) => steps.findIndex((s) => re.test(s));
+  const four = at(/four times/);
+  const one = at(/messages\[1\]/), zero = at(/messages\[0\]/), five = at(/messages\[5\]/);
+  const back = steps.findLastIndex((s) => /messages\[next\]/.test(s));
+  assert.ok(four >= 0 && four < one && one < zero && zero < five && five < back, [four, one, zero, five, back].join(','));
+  assert.match(steps[one], /second/);
+  assert.match(steps[zero], /first/);
+  assert.match(steps[five], /null/);
+  assert.match(steps[back], /back/i);
+  for (const s of [one, zero, five]) assert.match(steps[s], /\/reload[\s\S]*\/hello/, 'step ' + (s + 1));
+  const all = JSON.stringify(L(3), (k, v) => (v instanceof RegExp ? String(v) : v));
+  assert.doesNotMatch(all, /Math\.random/);
+});
+
+// concept-explanations: "Lesson 8 plays with the equation".
+test("lesson 8 ends with an Explore more about its equation, one try random, crediting lesson 4", () => {
+  const e = L(8).explore;
+  assert.ok(e && e.thing && e.text, 'lesson 8 explore');
+  assert.match(e.thing, /i - 5/);
+  assert.ok(e.tries.length >= 3);
+  const random = e.tries.filter((t) => /Math\.random\(\)/.test(t));
+  assert.equal(random.length >= 1, true);
+  assert.match(random[0], /lesson 4/);
+  assert.match(e.tries.join(' '), /i \* 2 - 10/);
+  assert.match(e.tries.join(' '), /offset\(i, i, 0\)/);
+  for (const t of e.tries) assert.match(t, /\byou see\b|\bland\b/, 'says what he will see: ' + t);
+  assert.match(e.link.href, /^https:\/\/kubejs\.com\/?$/);
+});
