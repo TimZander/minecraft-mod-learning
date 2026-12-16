@@ -31,7 +31,8 @@ export function createEditor(parent, { value, label, onChange }) {
     configureMouse: () => ({ addNew: false }),
     viewportMargin: Infinity,
     screenReaderLabel: label || 'Code',
-    extraKeys: { Tab: (ed) => ed.replaceSelection('  ') },
+    // CodeMirror's default keys stay, but no single key deletes a whole line.
+    extraKeys: { Tab: (ed) => ed.replaceSelection('  '), 'Ctrl-D': false, 'Cmd-D': false },
   });
   // A Tab after Escape, and Shift-Tab, are left to the browser, which moves the focus.
   // (CodeMirror.Pass would only hand them to CodeMirror's next keymap.)
@@ -80,15 +81,19 @@ export function createEditor(parent, { value, label, onChange }) {
   cm.on('blur', drawMarks);
   drawRainbow();
 
+  // The syntax check's line mark. setValue and edits drop or move line classes, so it is
+  // cleared from every line and put back on each call, not only when the line changes.
   let errorLine = null;
+  const drawErrorLine = () => cm.operation(() => {
+    cm.eachLine((h) => cm.removeLineClass(h, 'wrap', 'error-line'));
+    if (errorLine !== null && errorLine - 1 < cm.lineCount()) cm.addLineClass(errorLine - 1, 'wrap', 'error-line');
+  });
   return {
     get value() { return cm.getValue(); },
     set value(v) { cm.setValue(v); },
     setErrorLine(n) {
-      if (n === errorLine) return;
-      if (errorLine !== null && errorLine - 1 < cm.lineCount()) cm.removeLineClass(errorLine - 1, 'wrap', 'error-line');
       errorLine = n;
-      if (n !== null && n - 1 < cm.lineCount()) cm.addLineClass(n - 1, 'wrap', 'error-line');
+      drawErrorLine();
     },
     cm,
   };
