@@ -33,3 +33,13 @@ Minecraft mods as KubeJS scripts. The owner is a parent; the learner is his son.
   and pin `sha`.
 - **sdd-checks:** ends in `startup_failure` on every PR (no job starts), so archive PRs need the
   owner's go-ahead until it is fixed.
+- **Bench and editor:** the bench reads and writes code through CodeMirror (`box(page)` in
+  `tests/browser/smoke.mjs`); `site/js/editor-plain.js` is the fallback textarea editor, used
+  only when CodeMirror fails to load. Run a "before code" bench from a separate `git worktree`
+  at `HEAD`; to run a subset, copy the bench to the scratchpad with an `ONLY` filter and
+  absolute import paths (deleting temp files inside the repo trips a safety check).
+- **`site/` file types:** only .html/.css/.js/.png/.json/.svg/.ico/.txt pass the static-site
+  test, so a vendored README or LICENSE must be `.txt`.
+- **OpenSpec limits:** a scenario can't be renamed inside a MODIFIED block, and requirement
+  text must stay under 500 characters (split into ADDED requirements when it grows).
+- **`check-specs.sh … | tail -1` hides the exit code:** check the exit status, not the tail.
