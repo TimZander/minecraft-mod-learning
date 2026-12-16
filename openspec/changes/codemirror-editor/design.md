@@ -28,11 +28,15 @@ brackets and quote marks, the no-partner mark and rainbow brackets.
   `lineNumbers: true`, `indentUnit: 2`, `tabSize: 2`, `indentWithTabs: false`,
   `viewportMargin: Infinity` (the box grows with its code, as today) and `screenReaderLabel`
   for the label. `value` maps to `getValue`/`setValue` and `onChange` to the `change` event;
-  `setErrorLine(n)` adds the class `error` to line n's gutter (`addLineClass`). Code is only
+  `setErrorLine(n)` puts the class `error-line` on line n's wrapper, after clearing it from every
+  line, each time it is called, because `setValue` and edits move or drop line classes
+  (conformance review R1). Code is only
   ever text in CodeMirror, so shared code still can't become HTML.
-- **Tab and Escape.** `extraKeys`: Tab inserts two spaces, unless Escape was the key before, in
-  which case it returns `CodeMirror.Pass` so the browser moves the focus on. Shift-Tab returns
-  `CodeMirror.Pass` too, so it still moves the focus back, as today.
+- **Tab and Escape.** `extraKeys`: Tab inserts two spaces. A Tab right after Escape, and
+  Shift-Tab, are marked `codemirrorIgnore` in the `keydown` event, so the browser moves the focus
+  (`CodeMirror.Pass` would only hand them to CodeMirror's next keymap). CodeMirror's other
+  default keys stay (undo, redo, select all), except Ctrl-D and Cmd-D, which delete a whole
+  line and are mapped to nothing (conformance review S1).
 - **Typing keeps his layout** (its own requirement). `smartIndent: false`, so Enter copies the
   previous line's indent and nothing guesses more; `electricChars: false`, so typing `}` never
   moves his code; multiple cursors are off (`configureMouse` returns `addNew: false`).

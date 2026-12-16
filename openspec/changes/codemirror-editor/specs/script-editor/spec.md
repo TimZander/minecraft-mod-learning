@@ -139,8 +139,8 @@ numbers, Tab and Escape, but without marks or depth colours.
 ### Requirement: Typing keeps his layout
 
 In the code box, Enter SHALL start the new line with the same indent as the line before,
-typing a bracket SHALL NOT move the line it is on, and Shift-Tab SHALL move the focus back out
-of the box.
+typing a bracket SHALL NOT move the line it is on, no single key SHALL delete a whole line, and
+Shift-Tab SHALL move the focus back out of the box.
 
 #### Scenario: A new line inside a block
 
@@ -151,6 +151,11 @@ of the box.
 
 - **WHEN** the learner types `}` at the end of an indented line
 - **THEN** the line's indent stays as it was
+
+#### Scenario: Ctrl-D
+
+- **WHEN** the learner presses Ctrl-D in the code box
+- **THEN** his code stays as it was
 
 #### Scenario: Shift-Tab
 
