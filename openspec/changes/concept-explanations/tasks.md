@@ -26,8 +26,8 @@
 
 ## 5. Review and record
 
-- [ ] 5.1 `/sdd:conformance-review concept-explanations`
-- [ ] 5.2 ADR 0027 with the owner's answers of 2026-12-16, indexed in `docs/decisions/README.md`
+- [x] 5.1 `/sdd:conformance-review concept-explanations`
+- [x] 5.2 ADR 0027 with the owner's answers of 2026-12-16, indexed in `docs/decisions/README.md`
 
 ## 6. Owner checks
 
