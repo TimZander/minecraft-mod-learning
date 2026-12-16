@@ -48,10 +48,10 @@ be marked. The depth colours below are not marks.
 
 ### Requirement: Brackets pair up the way the syntax check reads them
 
-When the code doesn't compile and the syntax check's message blames one bracket (one never
-closed, one with nothing to close, or a closing bracket that doesn't match), that bracket SHALL
-have no partner, and the others SHALL pair up in order as if it weren't there. Otherwise every
-bracket SHALL pair up in order. So the marks and the message agree.
+Brackets SHALL pair up in order: a closing bracket that doesn't fit the open bracket before
+it, or an opening bracket never closed, has no partner. When the code doesn't compile and the
+syntax check's message blames one bracket, that bracket SHALL have no partner and the others
+SHALL pair up as if it weren't there, so the marks and the message agree.
 
 #### Scenario: A missing closing bracket inside a block
 
@@ -74,8 +74,8 @@ bracket SHALL pair up in order. So the marks and the message agree.
 ### Requirement: A bracket or quote mark with no partner is shown as a mistake
 
 When the bracket next to the cursor has no partner, or the quote mark next to it opens a string
-that is never closed, the box SHALL mark that one character in the page's warning orange, unlike
-a matching pair, so a missing or extra bracket stands out, also right after he types it.
+that is never closed, the box SHALL mark that one character in orange, at least 4.5:1 against
+the code box's background and unlike a matching pair, also right after he types it.
 
 #### Scenario: A missing closing bracket
 
@@ -121,9 +121,8 @@ can be told apart at a glance. A bracket with no partner SHALL have none of thes
 
 The code box SHALL be built on CodeMirror 5, copied into `site/` with its licence and served
 from the site itself, so the site still makes no third-party requests and needs no build step.
-Its colours, line numbers, Tab and Escape behaviour and the rules for shared code stay as the
-other requirements of this capability say. If CodeMirror can't load, the box SHALL still work
-as a plain text box.
+If CodeMirror can't load, the box SHALL fall back to the earlier code box, with colours, line
+numbers, Tab and Escape, but without marks or depth colours.
 
 #### Scenario: Loading a lesson
 
@@ -134,4 +133,26 @@ as a plain text box.
 #### Scenario: CodeMirror missing
 
 - **WHEN** CodeMirror's file fails to load on a lesson page
-- **THEN** the lesson's code is in a plain box he can edit, and Download still works
+- **THEN** the lesson's code is in the earlier code box with its colours and line numbers, he
+  can edit it, and Download still works
+
+### Requirement: Typing keeps his layout
+
+In the code box, Enter SHALL start the new line with the same indent as the line before,
+typing a bracket SHALL NOT move the line it is on, and Shift-Tab SHALL move the focus back out
+of the box.
+
+#### Scenario: A new line inside a block
+
+- **WHEN** the cursor is at the end of an indented line and the learner presses Enter
+- **THEN** the new line starts with the same indent
+
+#### Scenario: Typing a closing brace
+
+- **WHEN** the learner types `}` at the end of an indented line
+- **THEN** the line's indent stays as it was
+
+#### Scenario: Shift-Tab
+
+- **WHEN** the learner presses Shift-Tab in the code box
+- **THEN** the focus moves to the control before the box

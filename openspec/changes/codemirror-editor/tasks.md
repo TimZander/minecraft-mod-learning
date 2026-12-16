@@ -6,7 +6,7 @@
 - [x] 1.2 Pin the change and see `bash scripts/sdd/check-specs.sh` pass
 - [x] 1.3 `/sdd:spec-review` round 1 (as bracket-matching): no blockers, 5 should-fix and 3 consider, all taken
 - [x] 1.4 Owner answers: CodeMirror 5, orange while typing, rainbow brackets (ADR 0026)
-- [x] 1.5 `/sdd:spec-review codemirror-editor` round 2 (the scope changed): 1 blocker, 6 should-fix, 6 consider, all taken; round 3 to follow
+- [x] 1.5 `/sdd:spec-review codemirror-editor` round 2 (the scope changed): 1 blocker, 6 should-fix, 6 consider, all taken; round 3: 2 blockers, 6 should-fix, 2 consider, all taken; the three-round limit reached, no round 4 without the owner
 
 ## 2. Pairing
 
@@ -16,8 +16,8 @@
 ## 3. CodeMirror
 
 - [ ] 3.1 Copy CodeMirror 5.65.21's four files into `site/vendor/codemirror/` with a README; a unit test that they are there, unchanged (checksums), with the licence, and that no lesson page loads anything from another host
-- [ ] 3.2 Bench first, seen to fail: the bench reads and writes code through CodeMirror; new checks for the marks (a block's pair and nothing else, arrow keys, a quote pair, nothing in a word, `go(` then `)`, selecting and leaving clear them), rainbow colours, CodeMirror loading from the site's host, Shift-Tab leaving backwards, typing `}` not re-indenting, and a page with CodeMirror blocked still editing and downloading
-- [ ] 3.3 `editor.js` on CodeMirror, the lesson pages loading it, the styles; every bench check passes
+- [ ] 3.2 Bench first, seen to fail: the bench reads and writes code through CodeMirror; new checks for the marks (a block's pair and nothing else, arrow keys, a quote pair, nothing in a word, `go(` then `)`, selecting and leaving clear them), rainbow colours, CodeMirror loading from the site's host, Enter keeping the indent, Shift-Tab leaving backwards, typing `}` not re-indenting, the orange mark's contrast, and a page with CodeMirror blocked still editing and downloading
+- [ ] 3.3 `editor.js` on CodeMirror (today's editor kept as `editor-plain.js` for the fallback), the lesson pages loading it, the styles; every bench check passes
 
 ## 4. Finish
 

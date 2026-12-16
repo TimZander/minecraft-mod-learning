@@ -12,7 +12,8 @@ library, the owner chose CodeMirror 5 (ADR 0026, which supersedes ADR 0006).
 
 - The code box is rebuilt on CodeMirror 5, copied into `site/vendor/codemirror/` with its
   licence: no build step, nothing loaded from other servers. Line numbers, Tab, Escape-then-Tab,
-  colours, the syntax check's line mark and every rule for shared code stay as they are.
+  colours, the syntax check's line mark and every rule for shared and loaded code stay as they
+  are. New: Enter keeps the line's indent. If CodeMirror can't load, the old code box is used.
 - When the cursor is right next to a bracket or a string's quote mark, the box marks it and its
   partner. Brackets pair up the way the syntax check reads them, so marks and message agree.
 - A bracket or quote mark with no partner is marked as a mistake, in the page's orange, also

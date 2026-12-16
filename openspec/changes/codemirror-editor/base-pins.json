@@ -6,7 +6,8 @@
       "Brackets pair up the way the syntax check reads them": null,
       "A bracket or quote mark with no partner is shown as a mistake": null,
       "Brackets are coloured by how deeply they are nested": null,
-      "The code box runs on CodeMirror 5, copied into the site": null
+      "The code box runs on CodeMirror 5, copied into the site": null,
+      "Typing keeps his layout": null
     }
   }
 }
