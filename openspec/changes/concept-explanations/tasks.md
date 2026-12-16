@@ -1,0 +1,33 @@
+## 1. Spec
+
+- [ ] 1.1 Pin the deltas and pass `bash scripts/sdd/check-specs.sh --worktree`
+- [ ] 1.2 `/sdd:spec-review concept-explanations` (at most 3 rounds)
+
+## 2. Tests first (seen to fail)
+
+- [ ] 2.1 `tests/lessons.test.mjs`: every idea has a longer explanation and an example; lesson 3's
+  fixed-number steps; no random in lesson 3
+- [ ] 2.2 `tests/browser/smoke.mjs`: Tell me more opens and closes; the Concepts page lists every
+  idea with its lesson link, and is linked from home and lessons; the section bar links every
+  present part, stays on top, and fits 1024 px and 375 px without sideways scrolling
+
+## 3. Content
+
+- [ ] 3.1 Write `more` and `example` for every idea in `site/lessons/lessons.js`
+- [ ] 3.2 Lesson 3's fixed-number steps
+
+## 4. Pages
+
+- [ ] 4.1 "Tell me more" on idea cards (`site/js/app.js`, `site/style.css`)
+- [ ] 4.2 `site/concepts.html` and its drawing code; links from home and lessons
+- [ ] 4.3 The section bar
+
+## 5. Review and record
+
+- [ ] 5.1 `/sdd:conformance-review concept-explanations`
+- [ ] 5.2 ADR 0027 with the owner's answers of 2026-12-16, indexed in `docs/decisions/README.md`
+
+## 6. Owner checks
+
+- [ ] 6.1 Owner looks at the preview: Tell me more, the Concepts page, the section bar on a phone
+- [ ] 6.2 Owner's in-game check: lesson 3's `messages[5]` step shows `null` in chat
